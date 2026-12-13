@@ -10,6 +10,7 @@
   let category = 'activities';
   let page = 0;
   let cards = [];
+  let activeCard;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -115,8 +116,13 @@
       const name = card.querySelector('h5').textContent;
       const time = card.querySelector('.card-meta').textContent;
       const control = button('view-row', '', () => {
+        rows.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
+        control.setAttribute('aria-current', 'true');
+        activeCard = card;
         openDetails(name, element('p', 'card-meta', time), card.querySelector('p:not(.card-meta)').cloneNode(true));
       });
+      control.setAttribute('aria-haspopup', 'dialog');
+      if (card === activeCard) control.setAttribute('aria-current', 'true');
       if (card.classList.contains('trip-card-featured')) control.classList.add('view-row-featured');
       const arrow = element('span', 'view-arrow', '›');
       arrow.setAttribute('aria-hidden', 'true');
