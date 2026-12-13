@@ -1,0 +1,49 @@
+:root { color-scheme: dark; font: 100%/1.55 system-ui, sans-serif; background: #171329; color: #faf7ff; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 83rem; margin: auto; padding: clamp(1rem, 4vw, 4rem); }
+.hero { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1rem; padding-bottom: 2rem; border-bottom: 1px solid #514766; }
+.hero img { width: 100%; height: auto; }
+.eyebrow { color: #d3b7ff; letter-spacing: .14em; font-size: .8rem; }
+h1 { margin: .25rem 0; font-size: clamp(3rem, 10vw, 7rem); line-height: .95; letter-spacing: -.05em; }
+main > section { padding: 1.5rem 0; }
+a { color: #d3b7ff; text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid #d3b7ff; outline-offset: 3px; }
+.itinerary-layout { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); margin-top: 1.5rem; }
+.day-picker ol, .card-list { list-style: none; margin: 0; padding: 0; }
+.day-picker ol { display: grid; gap: .4rem; }
+.day-picker a { display: block; padding: .5rem .75rem; border: 1px solid #514766; border-radius: .5rem; color: inherit; text-decoration: none; }
+.day-picker a span, .day-picker a small { display: block; }
+.day-picker a span { font-weight: 700; }
+.day-picker a small { color: #d9cbe9; }
+.day-picker a:hover, .day-picker a[aria-current="true"] { background: #362650; border-color: #ac83e4; }
+.day-picker a[aria-current="true"] { box-shadow: inset .2rem 0 #d3b7ff; }
+.day-panel + .day-panel { margin-top: 2rem; }
+.day-panel[hidden] { display: none; }
+.day-panel[hidden] + .day-panel { margin-top: 0; }
+.day-header { margin-bottom: 1.25rem; }
+.day-panel h3 { margin: .25rem 0 0; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; text-wrap: balance; }
+.day-anchor { margin: .45rem 0 0; color: #f2d4a0; font-size: .875rem; font-weight: 700; }
+.day-columns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); }
+.card-column h4, .trip-card h5 { margin: 0 0 .4rem; font-size: 1rem; }
+.card-meta { margin: 0; color: #d9cbe9; font-size: .875rem; }
+.card-list { display: grid; gap: .65rem; }
+.trip-card { padding: .8rem 1rem; border: 1px solid #514766; border-radius: .65rem; background: #211a36; }
+.trip-card-featured { border-inline-start: .25rem solid #e4b978; }
+.food-column .trip-card { background: #29203d; }
+.trip-card h5 { margin-top: .2rem; }
+.trip-card p:last-child { margin: 0; font-size: .95rem; }
+main > section + section { border-top: 1px solid #514766; }
+[aria-labelledby="checks"] { max-width: 48rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 52rem) {
+  .itinerary-layout, .day-columns { grid-template-columns: minmax(0, 1fr); }
+  .day-picker ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .day-picker a { padding-inline: .4rem; }
+}
+
+@media (max-width: 38rem) {
+  .hero { grid-template-columns: 1fr; }
+  .hero img { max-width: 24rem; }
+}
