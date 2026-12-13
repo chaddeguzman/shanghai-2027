@@ -8,8 +8,6 @@
   }));
   let selected;
   let category = 'activities';
-  let page = 0;
-  let cards = [];
   let activeCard;
 
   function element(tag, className, text) {
@@ -48,14 +46,10 @@
   categories.append(activities, food);
 
   const rows = element('ul', 'view-rows');
-  const pager = element('div', 'view-pager');
-  const previous = button('view-button', 'Previous', () => showPage(page - 1));
-  const next = button('view-button', 'Next', () => showPage(page + 1));
-  const countLabel = element('span', 'view-count');
-  countLabel.setAttribute('role', 'status');
-  pager.append(previous, countLabel, next);
-  view.append(header, categories, rows, pager);
+  rows.setAttribute('aria-label', 'Activities');
+  view.append(header, categories, rows);
   document.querySelector('.itinerary-layout').append(view);
+  const dayPicker = document.querySelector('.day-picker');
 
   const details = viewerOnly(element('dialog', 'view-details'));
   details.setAttribute('aria-labelledby', 'view-details-title');
@@ -98,20 +92,9 @@
     activities.setAttribute('aria-pressed', String(category === 'activities'));
     food.setAttribute('aria-pressed', String(category === 'food'));
     const column = category === 'activities' ? '.card-column:not(.food-column)' : '.food-column';
-    cards = [...source.querySelectorAll(`${column} .trip-card`)];
-    showPage(0);
-  }
-
-  function showPage(requested) {
-    if (root.classList.contains('shanghai-editor-mode')) return;
-    const layout = getComputedStyle(rows);
-    const rowHeight = parseFloat(layout.gridAutoRows);
-    const gap = parseFloat(layout.rowGap);
-    const capacity = Math.max(1, Math.floor((rows.clientHeight + gap) / (rowHeight + gap)) || 1);
-    const pages = Math.max(1, Math.ceil(cards.length / capacity));
-    page = Math.max(0, Math.min(requested, pages - 1));
-    const start = page * capacity;
-    const items = cards.slice(start, start + capacity).map(card => {
+    rows.setAttribute('aria-label', category === 'activities' ? 'Activities' : 'Food options');
+    const cards = [...source.querySelectorAll(`${column} .trip-card`)];
+    const items = cards.map(card => {
       const item = element('li');
       const name = card.querySelector('h5').textContent;
       const time = card.querySelector('.card-meta').textContent;
@@ -132,14 +115,14 @@
     });
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
     rows.replaceChildren(...items);
-    const focused = document.activeElement;
-    pager.classList.toggle('view-pager-active', pages > 1);
-    previous.disabled = page === 0;
-    next.disabled = page === pages - 1;
-    countLabel.textContent = `${page + 1} / ${pages}`;
-    if ((focused === previous && previous.disabled) || (focused === next && next.disabled)) {
-      (pages === 1 ? activities : page === 0 ? next : previous).focus();
-    }
+    rows.scrollTop = 0;
+  }
+
+  function revealDayHeading() {
+    if (root.classList.contains('shanghai-editor-mode') || getComputedStyle(dayPicker).position !== 'sticky') return;
+    const headingTop = view.getBoundingClientRect().top;
+    const pickerBottom = dayPicker.getBoundingClientRect().bottom;
+    if (headingTop < pickerBottom) window.scrollBy(0, headingTop - pickerBottom);
   }
 
   for (const day of days) {
@@ -147,11 +130,11 @@
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       selectDay(day);
+      revealDayHeading();
     });
   }
 
   root.classList.add('itinerary-ready');
   selectDay(days.find(day => day.link.hash === window.location.hash) ?? days[0]);
-  new ResizeObserver(() => showPage(page)).observe(rows);
   document.addEventListener('shanghai-editor-mode', () => showCategory(category));
 })();
