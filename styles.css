@@ -45,7 +45,7 @@ main > section { padding: 1.25rem 0; }
 .day-picker a span { font-size: .9rem; font-weight: 700; }
 .day-picker a small { margin-top: .1rem; color: var(--muted); font-size: .73rem; }
 .day-picker .day-route { display: none; }
-.day-picker a:hover { background: var(--selection-hover); border-color: var(--selection-accent); }
+.day-picker a:is(:hover, :focus-visible) { background: var(--selection-hover); border-color: var(--selection-accent); }
 .day-picker a[aria-current="true"] {
   background: var(--selection-active);
   border-color: var(--selection-accent);
@@ -153,8 +153,6 @@ main > section { padding: 1.25rem 0; }
   .day-picker ol { grid-template-columns: minmax(0, 1fr); gap: .2rem; padding: .34rem; }
   .day-picker a { min-width: 0; padding: .44rem .6rem; border-color: transparent; background: transparent; }
   .day-picker a span:first-child { color: var(--forest); }
-  .day-picker a:hover { background: var(--selection-hover); border-color: #b9cdb1; }
-  .day-picker a[aria-current="true"] { background: #f8fbf3; border-color: #568269; }
   .day-picker .day-route {
     display: block;
     overflow: hidden;
@@ -241,8 +239,15 @@ main > section { padding: 1.25rem 0; }
     cursor: pointer;
   }
   .view-row-featured { border-inline-start: .22rem solid #81a55c; }
-  .view-row:hover, .view-row:focus-visible { background: var(--selection-hover); border-color: var(--selection-accent); }
-  .view-row[aria-current="true"] { background: var(--selection-active); border-color: var(--selection-accent); box-shadow: inset .14rem 0 var(--selection-accent); }
+  .day-picker a:is(:hover, :focus-visible), .view-row:is(:hover, :focus-visible) {
+    background: var(--selection-hover);
+    border-color: var(--selection-accent);
+  }
+  .day-picker a[aria-current="true"], .view-row[aria-current="true"] {
+    background: var(--selection-active);
+    border-color: var(--selection-accent);
+  }
+  .view-row[aria-current="true"] { box-shadow: inset .14rem 0 var(--selection-accent); }
   .view-time, .view-name { overflow-wrap: anywhere; line-height: 1.2; }
   .view-time { color: #426054; font-size: .76rem; font-variant-numeric: tabular-nums; }
   .view-name { font-size: .92rem; font-weight: 660; }
@@ -304,7 +309,7 @@ main > section { padding: 1.25rem 0; }
     .day-picker a { display: block; min-height: 2.6rem; padding: .38rem .15rem; border-color: var(--line); background: var(--surface); text-align: center; }
     .day-picker a small { font-size: .68rem; text-align: center; }
     .day-picker .day-route { display: none; }
-    .day-picker a[aria-current="true"] { background: var(--selection-active); box-shadow: inset 0 -.17rem var(--selection-accent); }
+    .day-picker a[aria-current="true"] { box-shadow: inset 0 -.17rem var(--selection-accent); }
     .day-view { margin-top: .55rem; }
     .view-rows { overflow: visible; }
     .view-row { min-height: 3.15rem; }
