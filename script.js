@@ -22,6 +22,10 @@
     return node;
   }
 
+  function refreshDayRoutes() {
+    for (const day of days) day.route.textContent = day.panel.querySelector('h3').textContent;
+  }
+
   function button(className, text, action) {
     const node = element('button', className, text);
     node.type = 'button';
@@ -126,6 +130,8 @@
   }
 
   for (const day of days) {
+    day.route = viewerOnly(element('span', 'day-route'));
+    day.link.append(day.route);
     day.link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -135,6 +141,10 @@
   }
 
   root.classList.add('itinerary-ready');
+  refreshDayRoutes();
   selectDay(days.find(day => day.link.hash === window.location.hash) ?? days[0]);
-  document.addEventListener('shanghai-editor-mode', () => showCategory(category));
+  document.addEventListener('shanghai-editor-mode', () => {
+    refreshDayRoutes();
+    showCategory(category);
+  });
 })();
