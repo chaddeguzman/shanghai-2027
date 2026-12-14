@@ -74,6 +74,39 @@
     return node;
   }
 
+  function drawSnowBackground() {
+    const canvas = viewerOnly(element('canvas', 'snow-layer'));
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    const flakes = Array.from({ length: 220 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      radius: .42 + Math.random() ** 2 * 1.25,
+      opacity: .14 + Math.random() * .29,
+    }));
+
+    function draw() {
+      const { width, height } = canvas.getBoundingClientRect();
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.fillStyle = '#fff';
+      const count = Math.min(flakes.length, Math.ceil(width * height / 7800));
+      for (const { x, y, radius, opacity } of flakes.slice(0, count)) {
+        context.globalAlpha = opacity;
+        context.beginPath();
+        context.arc(x * width, y * height, radius, 0, 2 * Math.PI);
+        context.fill();
+      }
+    }
+
+    draw();
+    window.addEventListener('resize', draw);
+  }
+
   function calendarDate(plan, index) {
     return new Date(Date.UTC(2027, 10, plan.start + index));
   }
@@ -266,6 +299,7 @@
   }
 
   root.classList.add('itinerary-ready');
+  drawSnowBackground();
   refreshDayRoutes();
   selectDay(dayWithHash(window.location.hash) ?? rememberedDay());
   document.addEventListener('shanghai-editor-mode', () => {
