@@ -19,10 +19,10 @@
   --featured-edge: #92713f;
   --day-card: #405c48;
   --day-card-edge: #6a826b;
+  --day-card-surface: linear-gradient(#9cae7d22, transparent 75%), var(--day-card);
   --activity-card: #693d46;
   --activity-card-edge: #99636a;
   --card-ink: #f3e4c6;
-  --featured-card: #503b30;
   --gold-card: #d9ba75;
   --gold-card-edge: #b68839;
   --gold-card-ink: #422c15;
@@ -63,7 +63,7 @@ main > section { padding: 1.25rem 0; }
   border: 1px solid var(--day-card-edge);
   border-radius: .55rem;
   color: var(--card-ink);
-  background: linear-gradient(#9cae7d22, transparent 75%), var(--day-card);
+  background: var(--day-card-surface);
   text-decoration: none;
   line-height: 1.2;
 }
@@ -72,12 +72,16 @@ main > section { padding: 1.25rem 0; }
 .day-picker a small { margin-top: .1rem; font-size: .73rem; }
 .day-picker .day-route { display: none; }
 
-.day-picker a:is(:hover, :focus-visible, [aria-current="true"]) {
+.day-picker a:is(:hover, :focus-visible) {
+  border-color: var(--gold-card-edge);
+  background: color-mix(in srgb, var(--gold-card) 40%, transparent);
+}
+.day-picker a[aria-current="true"] {
   border-color: var(--gold-card-edge);
   background: var(--gold-card);
   color: var(--gold-card-ink);
+  box-shadow: inset .2rem 0 var(--gold-card-edge);
 }
-.day-picker a[aria-current="true"] { box-shadow: inset .2rem 0 var(--gold-card-edge); }
 
 .day-panel + .day-panel { margin-top: 2rem; }
 .day-panel[hidden] { display: none; }
@@ -99,7 +103,7 @@ main > section { padding: 1.25rem 0; }
 .trip-card.trip-card-featured {
   border-color: var(--gold-card-edge);
   border-inline-start-width: .25rem;
-  background: var(--featured-card);
+  background: var(--day-card-surface);
 }
 .trip-card h5 { margin-top: .2rem; }
 .trip-card p:last-child { margin: 0; font-size: .92rem; }
@@ -286,7 +290,7 @@ main > section { padding: 1.25rem 0; }
   .view-row-featured {
     position: relative;
     border-color: var(--gold-card-edge);
-    background: var(--featured-card);
+    background: var(--day-card-surface);
   }
   .view-row:is(:hover, :focus-visible, [aria-current="true"]) {
     border-color: var(--gold-card-edge);
