@@ -20,6 +20,8 @@
   --day-card: #405c48;
   --day-card-edge: #6a826b;
   --day-card-surface: linear-gradient(#9cae7d22, transparent 75%), var(--day-card);
+  --featured-star: #b7dc91;
+  --featured-star-on-gold: #23543b;
   --activity-card: #693d46;
   --activity-card-edge: #99636a;
   --card-ink: #f3e4c6;
@@ -106,6 +108,20 @@ main > section { padding: 1.25rem 0; }
   background: var(--day-card-surface);
 }
 .trip-card h5 { margin-top: .2rem; }
+.trip-card-featured h5, .view-row-featured .view-name {
+  position: relative;
+  padding-inline-start: 1.35em;
+}
+.trip-card-featured h5::before, .view-row-featured .view-name::before {
+  position: absolute;
+  inset-block-start: .1em;
+  inset-inline-start: 0;
+  inline-size: 1em;
+  block-size: 1em;
+  background: var(--featured-star);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 36%, 69% 58%, 79% 94%, 50% 72%, 21% 94%, 31% 58%, 2% 36%, 39% 35%);
+  content: '';
+}
 .trip-card p:last-child { margin: 0; font-size: .92rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-viewer-only] { display: none; }
@@ -306,6 +322,9 @@ main > section { padding: 1.25rem 0; }
     background: var(--gold-card-edge);
     pointer-events: none;
     content: '';
+  }
+  .view-row-featured:is(:hover, :focus-visible, [aria-current="true"]) .view-name::before {
+    background: var(--featured-star-on-gold);
   }
   .view-row[aria-current="true"] { box-shadow: inset .14rem 0 var(--gold-card-edge); }
   .view-time, .view-name { overflow-wrap: anywhere; line-height: 1.2; }

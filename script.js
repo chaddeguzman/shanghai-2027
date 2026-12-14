@@ -110,10 +110,14 @@
       });
       control.setAttribute('aria-haspopup', 'dialog');
       if (card === activeCard) control.setAttribute('aria-current', 'true');
-      if (card.classList.contains('trip-card-featured')) control.classList.add('view-row-featured');
+      const label = element('span', 'view-name', name);
+      if (card.classList.contains('trip-card-featured')) {
+        control.classList.add('view-row-featured');
+        label.append(element('span', 'sr-only', ' (Highlighted)'));
+      }
       const arrow = element('span', 'view-arrow', '›');
       arrow.setAttribute('aria-hidden', 'true');
-      control.append(element('span', 'view-time', time), element('span', 'view-name', name), arrow);
+      control.append(element('span', 'view-time', time), label, arrow);
       item.append(control);
       return item;
     });
