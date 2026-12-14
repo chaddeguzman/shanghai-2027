@@ -114,7 +114,9 @@
       showCategory(category);
     });
     control.setAttribute('aria-pressed', String(plan === option));
-    control.append(element('span', '', `Option ${plan.code}`), element('small', '', dateRange(plan)));
+    const label = element('span', '', `Option ${plan.code}`);
+    if (plan === defaultOption) label.append(element('span', 'trip-option-recommendation', ' · Recommended'));
+    control.append(label, element('small', '', dateRange(plan)));
     return control;
   });
   optionPicker.append(...optionButtons);
