@@ -23,16 +23,44 @@
   };
   const defaultOption = options[2];
   const optionStorageKey = 'shanghai-2027.date-option';
-  let option = defaultOption;
-  try {
-    const savedCode = window.localStorage.getItem(optionStorageKey);
-    option = options.find(plan => plan.code === savedCode) ?? defaultOption;
-  } catch {
-    // Date options still work when browser storage is blocked.
-  }
+  const dayStorageKey = code => `shanghai-2027.selected-day.${code}`;
+  const savedCode = readPreference(optionStorageKey);
+  const lastDays = new Map(options.map(plan => [plan.code, readPreference(dayStorageKey(plan.code))]));
+  let option = options.find(plan => plan.code === savedCode) ?? defaultOption;
   let selected;
   let category = 'activities';
   let activeCard;
+
+  function readPreference(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function savePreference(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // The selections still work for this visit when storage is blocked.
+    }
+  }
+
+  function dayWithHash(hash) {
+    return days.find(day => day.link.hash === hash);
+  }
+
+  function rememberedDay() {
+    return dayWithHash(lastDays.get(option.code)) ?? days[0];
+  }
+
+  function clearDayLink() {
+    if (!dayWithHash(window.location.hash)) return;
+    const url = new URL(window.location.href);
+    url.hash = '';
+    window.history.replaceState(window.history.state, '', url);
+  }
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -113,17 +141,14 @@
   const optionButtons = options.map(plan => {
     const control = button('view-button', '', () => {
       option = plan;
-      try {
-        window.localStorage.setItem(optionStorageKey, option.code);
-      } catch {
-        // Keep the current selection even if it cannot be saved.
-      }
+      clearDayLink();
+      savePreference(optionStorageKey, option.code);
       activeCard = undefined;
       for (const [index, button] of optionButtons.entries()) {
         button.setAttribute('aria-pressed', String(options[index] === option));
       }
       refreshDayRoutes();
-      showCategory(category);
+      selectDay(rememberedDay(), category);
     });
     control.setAttribute('aria-pressed', String(plan === option));
     const label = element('span', '', `Option ${plan.code}`);
@@ -144,14 +169,14 @@
     details.showModal();
   }
 
-  function selectDay(day) {
+  function selectDay(day, section = 'activities') {
     selected = day;
     for (const entry of days) {
       entry.panel.hidden = entry !== day;
       if (entry === day) entry.link.setAttribute('aria-current', 'true');
       else entry.link.removeAttribute('aria-current');
     }
-    showCategory('activities');
+    showCategory(section);
   }
 
   function showCategory(key) {
@@ -209,6 +234,11 @@
     day.link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      if (!root.classList.contains('shanghai-editor-mode')) {
+        clearDayLink();
+        lastDays.set(option.code, day.link.hash);
+        savePreference(dayStorageKey(option.code), day.link.hash);
+      }
       selectDay(day);
       revealDayHeading();
     });
@@ -216,7 +246,7 @@
 
   root.classList.add('itinerary-ready');
   refreshDayRoutes();
-  selectDay(days.find(day => day.link.hash === window.location.hash) ?? days[0]);
+  selectDay(dayWithHash(window.location.hash) ?? rememberedDay());
   document.addEventListener('shanghai-editor-mode', () => {
     refreshDayRoutes();
     showCategory(category);
