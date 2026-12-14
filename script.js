@@ -169,6 +169,11 @@
     details.showModal();
   }
 
+  function setCardExpanded(control, expanded) {
+    control.setAttribute('aria-expanded', String(expanded));
+    document.getElementById(control.getAttribute('aria-controls')).hidden = !expanded;
+  }
+
   function selectDay(day, section = 'activities') {
     selected = day;
     for (const entry of days) {
@@ -192,19 +197,35 @@
     const column = category === 'activities' ? '.card-column:not(.food-column)' : '.food-column';
     rows.setAttribute('aria-label', category === 'activities' ? 'Activities' : 'Food options');
     const cards = [...source.querySelectorAll(`${column} .trip-card`)];
-    const items = cards.map(card => {
+    const items = cards.map((card, index) => {
       const item = element('li');
       const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
       const [time, name] = override ?? [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
+      const panel = element('div', 'view-card-details');
+      panel.id = `view-card-details-${index + 1}`;
+      panel.hidden = card !== activeCard;
+      const note = override ? element('p', '', override[2]) : card.querySelector('p:not(.card-meta)').cloneNode(true);
+      panel.append(note);
+      for (const link of note.querySelectorAll('a')) {
+        if (!/(^|\.)amap\.com$/i.test(link.hostname)) continue;
+        link.classList.add('view-button', 'view-map-link');
+        link.replaceChildren('Open in AMap', element('span', 'sr-only', ` for ${name}`));
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        panel.append(link);
+      }
       const control = button('view-row', '', () => {
-        rows.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
-        control.setAttribute('aria-current', 'true');
-        activeCard = card;
-        const note = override ? element('p', '', override[2]) : card.querySelector('p:not(.card-meta)').cloneNode(true);
-        openDetails(name, element('p', 'card-meta', time), note);
+        const previous = rows.querySelector('[aria-expanded="true"]');
+        const opening = previous !== control;
+        if (previous) setCardExpanded(previous, false);
+        activeCard = opening ? card : undefined;
+        if (opening) {
+          setCardExpanded(control, true);
+          panel.scrollIntoView({ block: 'nearest' });
+        }
       });
-      control.setAttribute('aria-haspopup', 'dialog');
-      if (card === activeCard) control.setAttribute('aria-current', 'true');
+      control.setAttribute('aria-controls', panel.id);
+      control.setAttribute('aria-expanded', String(!panel.hidden));
       const label = element('span', 'view-name', name);
       if (card.classList.contains('trip-card-featured')) {
         control.classList.add('view-row-featured');
@@ -213,7 +234,7 @@
       const arrow = element('span', 'view-arrow', '›');
       arrow.setAttribute('aria-hidden', 'true');
       control.append(element('span', 'view-time', time), label, arrow);
-      item.append(control);
+      item.append(control, panel);
       return item;
     });
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
