@@ -155,6 +155,7 @@ main > section { padding: 1.25rem 0; }
     position: relative;
     grid-template-columns: max-content minmax(0, 1fr) auto auto;
     gap: clamp(.65rem, 2.5vw, 1.75rem);
+    row-gap: .38rem;
     padding-block: .35rem clamp(.65rem, 1.9vh, 1.15rem);
     border-color: var(--featured-edge);
   }
@@ -162,6 +163,7 @@ main > section { padding: 1.25rem 0; }
   .hero::before {
     position: absolute;
     grid-column: 2 / 3;
+    grid-row: 1 / 2;
     inset: 0;
     background: url("assets/images/shanghai-christmas-ornaments.jpg") center / contain no-repeat;
     mix-blend-mode: screen;
@@ -193,6 +195,23 @@ main > section { padding: 1.25rem 0; }
     white-space: nowrap;
   }
   .view-button.trip-info:hover { background: var(--seasonal-wine); }
+  .trip-options {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .35rem;
+    width: min(100%, 24rem);
+  }
+  .trip-options .view-button {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: .12rem .38rem;
+    padding: .28rem .3rem;
+    border-radius: .5rem;
+  }
+  .trip-options small { font-size: .71rem; font-weight: 500; }
 
   main > section {
     display: grid;
@@ -217,7 +236,7 @@ main > section { padding: 1.25rem 0; }
     scrollbar-width: thin;
   }
   .day-picker ol { grid-template-columns: minmax(0, 1fr); gap: .2rem; padding: .34rem; }
-  .day-picker a { min-width: 0; padding: .44rem .6rem; }
+  .day-picker a { min-width: 0; padding: .24rem .6rem; }
   .day-picker .day-route {
     display: block;
     overflow: hidden;
@@ -274,6 +293,11 @@ main > section { padding: 1.25rem 0; }
   }
   .view-button:hover { background: var(--selection-hover); border-color: var(--selection-accent); }
   .view-button[aria-pressed="true"] { border-color: var(--selection-accent); background: var(--selection-active); }
+  .trip-options .view-button[aria-pressed="true"] {
+    border-color: var(--gold-card-edge);
+    background: var(--gold-card);
+    color: var(--gold-card-ink);
+  }
 
   .view-rows {
     display: grid;
@@ -352,8 +376,9 @@ main > section { padding: 1.25rem 0; }
     main { padding-block: .5rem; gap: .55rem; }
     .hero { padding-bottom: .38rem; }
     .hero h1 { font-size: clamp(1.9rem, 4.3vw, 3rem); }
+    .trip-options { grid-column: 2 / 3; grid-row: 1; align-self: end; width: 100%; }
     .day-picker ol { gap: .25rem; }
-    .day-picker a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: .5rem; padding-block: .33rem; }
+    .day-picker a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: .5rem; padding-block: .24rem; }
     .day-picker a small { margin: 0; text-align: end; }
     .day-picker .day-route { grid-column: 1 / -1; }
     .view-row { min-height: 2.65rem; }
@@ -378,6 +403,7 @@ main > section { padding: 1.25rem 0; }
     .hero .eyebrow { display: none; }
     .hero img { width: clamp(2.75rem, 15vw, 5.1rem); height: 2.35rem; }
     .hero p { font-size: .75rem; }
+    .trip-options { grid-column: 1 / -1; grid-row: auto; width: 100%; }
     .day-picker {
       position: sticky;
       z-index: 1;

@@ -2,10 +2,27 @@
 
 (() => {
   const root = document.documentElement;
-  const days = Array.from(document.querySelectorAll('.day-picker a'), link => ({
+  const days = Array.from(document.querySelectorAll('.day-picker a'), (link, index) => ({
+    index,
     link,
     panel: document.getElementById(link.hash.slice(1)),
   }));
+  // The editable source follows Option C. Other options reuse its whole days.
+  const options = [
+    { code: 'A', start: 24, order: [1, 5, 2, 3, 7, 4, 6, 8] },
+    { code: 'B', start: 25, order: [1, 2, 3, 7, 4, 5, 6, 8] },
+    { code: 'C', start: 26, order: [1, 2, 3, 4, 5, 6, 7, 8] },
+  ];
+  const formatDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const formatDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const alternateTravel = {
+    outbound: ['Flight time TBD', 'Outbound flight · MNL → PVG', 'Flight number, times and baggage allowance are to be confirmed for these dates. Allow time for bags and the hotel transfer.'],
+    checkout: ['Before airport transfer', 'Check out of the hotel', 'Pack and check out before leaving for the airport. Set the checkout time once the return flight is chosen.'],
+    transfer: ['Based on flight time', 'Transfer to Shanghai Pudong Airport (PVG)', 'Set the transfer time after choosing the return flight. Confirm the terminal and airline check-in cutoff before travel.'],
+    return: ['Flight time TBD', 'Return flight · PVG → MNL', 'Flight number, times and baggage allowance are to be confirmed for these dates.'],
+  };
+  const defaultOption = options[2];
+  let option = defaultOption;
   let selected;
   let category = 'activities';
   let activeCard;
@@ -22,8 +39,23 @@
     return node;
   }
 
+  function calendarDate(plan, index) {
+    return new Date(Date.UTC(2027, 10, plan.start + index));
+  }
+
+  function panelFor(day) {
+    return days[option.order[day.index] - 1].panel;
+  }
+
   function refreshDayRoutes() {
-    for (const day of days) day.route.textContent = day.panel.querySelector('h3').textContent;
+    const editing = root.classList.contains('shanghai-editor-mode');
+    for (const day of days) {
+      const panel = editing ? day.panel : panelFor(day);
+      day.route.textContent = panel.querySelector('h3').textContent;
+      day.link.querySelector('small').textContent = editing
+        ? panel.querySelector('time').textContent
+        : formatDay.format(calendarDate(option, day.index));
+    }
   }
 
   function button(className, text, action) {
@@ -65,9 +97,32 @@
 
   const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
     const heading = document.querySelector('#itinerary');
-    openDetails('Trip info', heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true));
+    openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
+      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true));
   }));
-  document.querySelector('.hero').append(tripInfo);
+  const optionPicker = viewerOnly(element('div', 'trip-options'));
+  optionPicker.setAttribute('role', 'group');
+  optionPicker.setAttribute('aria-label', 'Provisional trip dates');
+  const optionButtons = options.map(plan => {
+    const control = button('view-button', '', () => {
+      option = plan;
+      activeCard = undefined;
+      for (const [index, button] of optionButtons.entries()) {
+        button.setAttribute('aria-pressed', String(options[index] === option));
+      }
+      refreshDayRoutes();
+      showCategory(category);
+    });
+    control.setAttribute('aria-pressed', String(plan === option));
+    control.append(element('span', '', `Option ${plan.code}`), element('small', '', dateRange(plan)));
+    return control;
+  });
+  optionPicker.append(...optionButtons);
+  document.querySelector('.hero').append(tripInfo, optionPicker);
+
+  function dateRange(plan) {
+    return `${formatDate.format(calendarDate(plan, 0))} – ${formatDate.format(calendarDate(plan, days.length - 1))}`;
+  }
 
   function openDetails(heading, ...content) {
     detailsTitle.textContent = heading;
@@ -88,8 +143,8 @@
   function showCategory(key) {
     if (root.classList.contains('shanghai-editor-mode')) return;
     category = key;
-    const source = selected.panel;
-    date.textContent = source.querySelector('time').textContent;
+    const source = panelFor(selected);
+    date.textContent = formatDay.format(calendarDate(option, selected.index));
     title.textContent = source.querySelector('h3').textContent;
     highlight.textContent = source.querySelector('.day-anchor')?.textContent ?? '';
     highlight.hidden = !highlight.textContent;
@@ -100,13 +155,14 @@
     const cards = [...source.querySelectorAll(`${column} .trip-card`)];
     const items = cards.map(card => {
       const item = element('li');
-      const name = card.querySelector('h5').textContent;
-      const time = card.querySelector('.card-meta').textContent;
+      const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
+      const [time, name] = override ?? [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
       const control = button('view-row', '', () => {
         rows.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
         control.setAttribute('aria-current', 'true');
         activeCard = card;
-        openDetails(name, element('p', 'card-meta', time), card.querySelector('p:not(.card-meta)').cloneNode(true));
+        const note = override ? element('p', '', override[2]) : card.querySelector('p:not(.card-meta)').cloneNode(true);
+        openDetails(name, element('p', 'card-meta', time), note);
       });
       control.setAttribute('aria-haspopup', 'dialog');
       if (card === activeCard) control.setAttribute('aria-current', 'true');
