@@ -22,7 +22,14 @@
     return: ['Flight time TBD', 'Return flight · PVG → MNL', 'Flight number, times and baggage allowance are to be confirmed for these dates.'],
   };
   const defaultOption = options[2];
+  const optionStorageKey = 'shanghai-2027.date-option';
   let option = defaultOption;
+  try {
+    const savedCode = window.localStorage.getItem(optionStorageKey);
+    option = options.find(plan => plan.code === savedCode) ?? defaultOption;
+  } catch {
+    // Date options still work when browser storage is blocked.
+  }
   let selected;
   let category = 'activities';
   let activeCard;
@@ -106,6 +113,11 @@
   const optionButtons = options.map(plan => {
     const control = button('view-button', '', () => {
       option = plan;
+      try {
+        window.localStorage.setItem(optionStorageKey, option.code);
+      } catch {
+        // Keep the current selection even if it cannot be saved.
+      }
       activeCard = undefined;
       for (const [index, button] of optionButtons.entries()) {
         button.setAttribute('aria-pressed', String(options[index] === option));
