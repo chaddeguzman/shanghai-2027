@@ -80,7 +80,7 @@
     if (!context) return;
     canvas.setAttribute('aria-hidden', 'true');
     document.body.prepend(canvas);
-    const flakes = Array.from({ length: 352 }, () => ({
+    const flakes = Array.from({ length: 634 }, () => ({
       x: Math.random(),
       y: Math.random(),
       radius: .42 + Math.random() ** 2 * 1.25,
@@ -94,7 +94,7 @@
       canvas.height = Math.round(height * scale);
       context.setTransform(scale, 0, 0, scale, 0, 0);
       context.fillStyle = '#fff';
-      const count = Math.min(flakes.length, Math.ceil(width * height / 4875));
+      const count = Math.min(flakes.length, Math.ceil(width * height / 2708));
       for (const { x, y, radius, opacity } of flakes.slice(0, count)) {
         context.globalAlpha = opacity;
         context.beginPath();
