@@ -126,7 +126,10 @@ main > section { padding: 1.25rem 0; }
   clip-path: polygon(50% 0%, 61% 35%, 98% 36%, 69% 58%, 79% 94%, 50% 72%, 21% 94%, 31% 58%, 2% 36%, 39% 35%);
   content: '';
 }
-.trip-card p:last-child { margin: 0; font-size: .92rem; }
+.trip-card p:last-child { margin: 0; font-size: .92rem; white-space: pre-line; }
+.hotel-options { margin-block: 1rem; }
+.hotel-options .trip-card h4 { margin: 0; }
+.hotel-options .trip-card p { margin: .3rem 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-viewer-only] { display: none; }
 
@@ -376,7 +379,7 @@ main > section { padding: 1.25rem 0; }
     font-size: .85rem;
     overflow-wrap: anywhere;
   }
-  .view-card-details p { margin: 0; }
+  .view-card-details p { margin: 0; white-space: pre-line; }
   .view-map-link { display: inline-block; margin-top: .55rem; text-decoration: none; }
 
   .view-details[open] {
