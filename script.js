@@ -233,11 +233,13 @@
     const cards = [...source.querySelectorAll(`${column} .trip-card`)];
     const items = cards.map((card, index) => {
       const item = element('li');
+      if (card.dataset.cardTheme === 'disney') item.classList.add('view-card-disney');
+      const alwaysExpanded = card.hasAttribute('data-always-expanded');
       const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
       const [time, name] = override ?? [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
       const panel = element('div', 'view-card-details');
       panel.id = `view-card-details-${index + 1}`;
-      panel.hidden = card !== activeCard;
+      panel.hidden = !alwaysExpanded && card !== activeCard;
       const note = override ? element('p', '', override[2]) : card.querySelector('p:not(.card-meta)').cloneNode(true);
       const mapLinks = [];
       for (const link of note.querySelectorAll('a')) {
@@ -251,6 +253,13 @@
         mapLinks.push(link);
       }
       panel.append(...formatCardNote(note), ...mapLinks);
+      const timeLabel = element('span', 'view-time', time);
+      if (alwaysExpanded) {
+        const heading = element('header', 'view-row view-row-static');
+        heading.append(timeLabel, element('h3', 'view-name', name));
+        item.append(heading, panel);
+        return item;
+      }
       const control = button('view-row', '', () => {
         const previous = rows.querySelector('[aria-expanded="true"]');
         const opening = previous !== control;
@@ -270,7 +279,7 @@
       }
       const arrow = element('span', 'view-arrow', '›');
       arrow.setAttribute('aria-hidden', 'true');
-      control.append(element('span', 'view-time', time), label, arrow);
+      control.append(timeLabel, label, arrow);
       item.append(control, panel);
       return item;
     });
