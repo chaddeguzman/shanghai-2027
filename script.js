@@ -166,7 +166,8 @@
   const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
     const heading = document.querySelector('#itinerary');
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
-      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true));
+      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true),
+      document.querySelector('.hotel-options').cloneNode(true));
   }));
   const optionPicker = viewerOnly(element('div', 'trip-options'));
   optionPicker.setAttribute('role', 'group');
@@ -242,7 +243,8 @@
       for (const link of note.querySelectorAll('a')) {
         if (!/(^|\.)amap\.com$/i.test(link.hostname)) continue;
         link.classList.add('view-button', 'view-map-link');
-        link.replaceChildren('Open in AMap', element('span', 'sr-only', ` for ${name}`));
+        const destination = link.querySelector('.sr-only') ?? element('span', 'sr-only', ` for ${name}`);
+        link.replaceChildren('Open in AMap', destination);
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         panel.append(link);
