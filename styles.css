@@ -380,6 +380,9 @@ main > section { padding: 1.25rem 0; }
     overflow-wrap: anywhere;
   }
   .view-card-details p { margin: 0; white-space: pre-line; }
+  .view-card-details :is(ul, ol) { margin: 0; padding-inline-start: 1.4em; }
+  .view-card-details .view-note-block + .view-note-block { margin-block-start: .55rem; }
+  .view-card-details li + li { margin-block-start: .25rem; }
   .view-map-link { display: inline-block; margin-top: .55rem; text-decoration: none; }
 
   .view-details[open] {
