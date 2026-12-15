@@ -16,10 +16,10 @@
   const formatDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const formatDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const alternateTravel = {
-    outbound: ['Flight time TBD', 'Outbound flight · MNL → PVG', 'Flight number, times and baggage allowance are to be confirmed for these dates. Allow time for bags and the hotel transfer.'],
-    checkout: ['Before airport transfer', 'Check out of the hotel', 'Pack and check out before leaving for the airport. Set the checkout time once the return flight is chosen.'],
-    transfer: ['Based on flight time', 'Transfer to Shanghai Pudong Airport (PVG)', 'Set the transfer time after choosing the return flight. Confirm the terminal and airline check-in cutoff before travel.'],
-    return: ['Flight time TBD', 'Return flight · PVG → MNL', 'Flight number, times and baggage allowance are to be confirmed for these dates.'],
+    outbound: ['Flight time TBD', 'Outbound flight · MNL → PVG', '• Confirm the flight number, times and baggage allowance.\n• Allow time for bags and hotel transfer.'],
+    checkout: ['Before airport transfer', 'Check out of the hotel', 'Pack and check out before the airport transfer. Set a time once the return flight is chosen.'],
+    transfer: ['Based on flight time', 'Transfer to Shanghai Pudong Airport (PVG)', '• Schedule the transfer around the return flight.\n• Confirm the terminal and airline check-in cutoff.\n\n上海浦东国际机场'],
+    return: ['Flight time TBD', 'Return flight · PVG → MNL', 'Confirm the flight number, times and baggage allowance.'],
   };
   const defaultOption = options[2];
   const optionStorageKey = 'shanghai-2027.date-option';
@@ -239,7 +239,7 @@
       panel.id = `view-card-details-${index + 1}`;
       panel.hidden = card !== activeCard;
       const note = override ? element('p', '', override[2]) : card.querySelector('p:not(.card-meta)').cloneNode(true);
-      panel.append(note);
+      const mapLinks = [];
       for (const link of note.querySelectorAll('a')) {
         if (!/(^|\.)amap\.com$/i.test(link.hostname)) continue;
         link.classList.add('view-button', 'view-map-link');
@@ -247,8 +247,10 @@
         link.replaceChildren('Open in AMap', destination);
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        panel.append(link);
+        link.remove();
+        mapLinks.push(link);
       }
+      panel.append(...formatCardNote(note), ...mapLinks);
       const control = button('view-row', '', () => {
         const previous = rows.querySelector('[aria-expanded="true"]');
         const opening = previous !== control;
@@ -275,6 +277,29 @@
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
     rows.replaceChildren(...items);
     rows.scrollTop = 0;
+  }
+
+  function formatCardNote(note) {
+    if (note.childElementCount) return [note];
+    const bullet = /^•\s+/;
+    const numbered = /^(\d+)\.\s+/;
+    return note.textContent.trim().split(/\n[ \t]*\n/).map(block => {
+      const lines = block.split('\n');
+      const ordered = lines.every(line => numbered.test(line));
+      const marker = ordered ? numbered : bullet;
+      if (!lines.every(line => marker.test(line))) return element('p', 'view-note-block', block);
+      const list = element(ordered ? 'ol' : 'ul', 'view-note-block');
+      if (ordered) list.start = Number(lines[0].match(numbered)[1]);
+      for (const line of lines) {
+        const item = element('li');
+        const content = line.replace(marker, '');
+        const labelEnd = ordered ? content.indexOf(' · ') : -1;
+        if (labelEnd < 0) item.textContent = content;
+        else item.append(element('strong', '', content.slice(0, labelEnd)), ' · ', content.slice(labelEnd + 3));
+        list.append(item);
+      }
+      return list;
+    });
   }
 
   function revealDayHeading() {
