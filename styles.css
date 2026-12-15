@@ -403,12 +403,30 @@ main > section { padding: 1.25rem 0; }
     gap: .25rem;
     padding: .8rem clamp(4.6rem, 14%, 7rem) .85rem .95rem;
     border-color: var(--castle-border);
-    background:
-      radial-gradient(circle at 86% 30%, #ffedbf 0 1px, transparent 2px),
-      radial-gradient(circle at 92% 22%, #e1d4ff 0 1px, transparent 2px),
-      radial-gradient(circle at 96% 44%, #ffedbf 0 1px, transparent 2px),
-      linear-gradient(115deg, #292047, #34346d 65%, #574071);
+    background: linear-gradient(115deg, #292047, #34346d 65%, #574071);
     color: var(--castle-ink);
+  }
+  .view-card-disney .view-row-static::before {
+    position: absolute;
+    inset-block: .15rem 1.75rem;
+    inset-inline-end: .45rem;
+    width: clamp(4.1rem, calc(100% - 29rem), 19rem);
+    background:
+      radial-gradient(circle at 4% 58%, #e1d4ff 0 .7px, transparent 1.4px),
+      radial-gradient(circle at 10% 20%, #ffedbf 0 1px, transparent 1.7px),
+      radial-gradient(circle at 18% 82%, #ffedbf 0 .8px, transparent 1.5px),
+      radial-gradient(circle at 23% 43%, #e1d4ff 0 .7px, transparent 1.4px),
+      radial-gradient(circle at 32% 12%, #e1d4ff 0 .8px, transparent 1.5px),
+      radial-gradient(circle at 39% 64%, #ffedbf 0 1.2px, transparent 2px),
+      radial-gradient(circle at 48% 32%, #e1d4ff 0 .8px, transparent 1.5px),
+      radial-gradient(circle at 54% 86%, #e1d4ff 0 .7px, transparent 1.4px),
+      radial-gradient(circle at 63% 17%, #ffedbf 0 1px, transparent 1.7px),
+      radial-gradient(circle at 71% 40%, #e1d4ff 0 .8px, transparent 1.5px),
+      radial-gradient(circle at 81% 24%, #e1d4ff 0 1.1px, transparent 1.8px),
+      radial-gradient(circle at 89% 73%, #ffedbf 0 .8px, transparent 1.5px),
+      radial-gradient(circle at 96% 48%, #ffedbf 0 1px, transparent 1.7px);
+    pointer-events: none;
+    content: '';
   }
   .view-card-disney .view-row-static::after {
     position: absolute;
