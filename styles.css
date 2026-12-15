@@ -60,6 +60,16 @@ a { color: var(--seasonal-title); text-underline-offset: .16em; }
 .hero p { color: var(--muted); }
 .eyebrow { font-size: .8rem; letter-spacing: .13em; }
 main > section { padding: 1.25rem 0; }
+.site-footer {
+  width: min(calc(100% - 1.6rem), 88rem);
+  margin-inline: auto;
+  padding: .45rem .8rem .6rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .75rem;
+  text-align: center;
+}
+.site-footer p { margin: 0; }
 
 .itinerary-layout { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
 .day-picker ol, .card-list { display: grid; gap: .45rem; padding: 0; margin: 0; list-style: none; }
@@ -143,7 +153,7 @@ main > section { padding: 1.25rem 0; }
 .itinerary-ready:not(.shanghai-editor-mode) {
   body {
     display: grid;
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
     height: 100dvh;
   }
 
@@ -155,7 +165,7 @@ main > section { padding: 1.25rem 0; }
     max-width: none;
     min-height: 0;
     margin: 0 auto;
-    padding: .85rem clamp(.85rem, 3vw, 2rem) 1rem;
+    padding: .85rem clamp(.85rem, 3vw, 2rem) .55rem;
   }
 
   .hero {
