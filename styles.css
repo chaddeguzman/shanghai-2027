@@ -340,7 +340,7 @@ main > section { padding: 1.25rem 0; }
     border-color: var(--gold-card-edge);
     background: var(--day-card-surface);
   }
-  .view-row:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  .view-row:not(.view-row-static):is(:hover, :focus-visible, [aria-expanded="true"]) {
     border-color: var(--gold-card-edge);
     background: var(--gold-card);
     color: var(--gold-card-ink);
@@ -363,6 +363,13 @@ main > section { padding: 1.25rem 0; }
     border-end-end-radius: 0;
     box-shadow: inset .14rem 0 var(--gold-card-edge);
   }
+  .view-row-static {
+    grid-template-columns: minmax(4.25rem, min(22%, 8.5rem)) minmax(0, 1fr);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    cursor: auto;
+  }
+  .view-row-static h3 { margin: 0; }
   .view-time, .view-name { overflow-wrap: anywhere; line-height: 1.2; }
   .view-time { font-size: .76rem; font-variant-numeric: tabular-nums; }
   .view-name { font-size: .92rem; font-weight: 660; }
@@ -384,6 +391,50 @@ main > section { padding: 1.25rem 0; }
   .view-card-details .view-note-block + .view-note-block { margin-block-start: .55rem; }
   .view-card-details li + li { margin-block-start: .25rem; }
   .view-map-link { display: inline-block; margin-top: .55rem; text-decoration: none; }
+
+  .view-card-disney {
+    --castle-border: #8c7bb9;
+    --castle-gold: #ffe2a1;
+    --castle-ink: #f4efff;
+  }
+  .view-card-disney .view-row-static {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .25rem;
+    padding: .8rem clamp(4.6rem, 14%, 7rem) .85rem .95rem;
+    border-color: var(--castle-border);
+    background:
+      radial-gradient(circle at 86% 30%, #ffedbf 0 1px, transparent 2px),
+      radial-gradient(circle at 92% 22%, #e1d4ff 0 1px, transparent 2px),
+      radial-gradient(circle at 96% 44%, #ffedbf 0 1px, transparent 2px),
+      linear-gradient(115deg, #292047, #34346d 65%, #574071);
+    color: var(--castle-ink);
+  }
+  .view-card-disney .view-row-static::after {
+    position: absolute;
+    inset-inline-end: .85rem;
+    inset-block-end: 0;
+    width: 3.5rem;
+    height: 2.65rem;
+    background: linear-gradient(#ffe7b5, #d3aff4);
+    clip-path: polygon(0 100%, 0 68%, 7% 68%, 7% 55%, 17% 33%, 27% 55%, 27% 68%, 36% 68%, 36% 36%, 50% 0, 64% 36%, 64% 68%, 73% 68%, 73% 55%, 83% 33%, 93% 55%, 93% 68%, 100% 68%, 100% 100%, 57% 100%, 57% 82%, 50% 73%, 43% 82%, 43% 100%);
+    pointer-events: none;
+    content: '';
+  }
+  .view-card-disney .view-name { font: 600 clamp(1.15rem, 3vw, 1.6rem)/1.12 var(--display); }
+  .view-card-disney .view-time, .view-card-disney strong, .view-card-disney li::marker { color: var(--castle-gold); }
+  .view-card-disney .view-card-details {
+    border-color: var(--castle-border);
+    background: #24213e;
+    color: var(--castle-ink);
+  }
+  .view-card-disney .view-card-details li + li {
+    margin-block-start: .42rem;
+    padding-block-start: .42rem;
+    border-block-start: 1px solid #c7aff341;
+  }
+  .view-card-disney .view-map-link { border-color: var(--castle-border); background: #383052; color: var(--castle-ink); }
+  .view-card-disney .view-map-link:hover { border-color: var(--castle-gold); background: #4a3e70; }
 
   .view-details[open] {
     display: block;
