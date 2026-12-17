@@ -219,8 +219,9 @@
   details.append(detailsTitle, detailsContent, button('view-button', 'Close', () => details.close()));
   document.querySelector('main').append(details);
 
-  function hotelOptions(idPrefix) {
+  function hotelOptions(idPrefix, title) {
     const hotels = document.querySelector('.hotel-options').cloneNode(true);
+    if (title) hotels.querySelector('h3').textContent = title;
     const list = hotels.querySelector('.card-list');
     for (const [index, location] of [...hotels.querySelectorAll('.hotel-location')].entries()) {
       const card = location.closest('.trip-card');
@@ -348,10 +349,17 @@
       }
       panel.append(...formatCardNote(note));
       const stops = card.querySelector('.activity-stops');
-      if (card.hasAttribute('data-hotel-options')) {
-        panel.append(hotelOptions(panel.id));
-      } else if (stops || !mapLinks.length) {
-        panel.append(activityStops(stops?.querySelectorAll('a') ?? []));
+      const hasHotels = card.hasAttribute('data-hotel-options');
+      const hasPickupOptions = card.dataset.hotelOptions === 'pickup';
+      if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Possible pickup points' : undefined));
+      if (stops || (!hasHotels && !mapLinks.length)) {
+        const links = stops?.querySelectorAll('a') ?? [];
+        const navigation = activityStops(links);
+        if (hasPickupOptions) {
+          const title = links.length === 1 ? `Destination · ${links[0].textContent}` : 'Destination';
+          navigation.prepend(element('h3', '', title));
+        }
+        panel.append(navigation);
       } else {
         panel.append(...mapLinks);
       }
