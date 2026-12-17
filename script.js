@@ -222,14 +222,22 @@
   const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
     const heading = document.querySelector('#itinerary');
     const hotels = document.querySelector('.hotel-options').cloneNode(true);
-    for (const location of hotels.querySelectorAll('.hotel-location')) {
-      const name = location.closest('.trip-card').querySelector('h4').textContent;
+    for (const [index, location] of [...hotels.querySelectorAll('.hotel-location')].entries()) {
+      const card = location.closest('.trip-card');
+      const hotelHeading = card.querySelector('h4');
+      const name = hotelHeading.textContent;
       const link = location.querySelector('a');
-      location.replaceWith(locationDetails(link, name, {
+      const panel = element('div', 'view-card-details');
+      panel.id = `hotel-card-details-${index + 1}`;
+      panel.hidden = true;
+      panel.append(locationDetails(link, name, {
         chineseName: location.querySelector('.hotel-name').textContent,
         chineseAddress: location.querySelector('.hotel-address').textContent,
         englishAddress: location.querySelector('.hotel-address-en').textContent,
       }));
+      hotelHeading.replaceChildren(cardDisclosure(hotels, panel, element('span', 'view-name', name)));
+      card.classList.remove('trip-card');
+      location.replaceWith(panel);
     }
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
       heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotels);
@@ -271,6 +279,25 @@
   function setCardExpanded(control, expanded) {
     control.setAttribute('aria-expanded', String(expanded));
     document.getElementById(control.getAttribute('aria-controls')).hidden = !expanded;
+  }
+
+  function cardDisclosure(container, panel, label, onToggle = () => {}) {
+    const control = button('view-row', '', () => {
+      const previous = container.querySelector('.view-row[aria-expanded="true"]');
+      const opening = previous !== control;
+      if (previous) setCardExpanded(previous, false);
+      onToggle(opening);
+      if (opening) {
+        setCardExpanded(control, true);
+        panel.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    control.setAttribute('aria-controls', panel.id);
+    control.setAttribute('aria-expanded', String(!panel.hidden));
+    const arrow = element('span', 'view-arrow', '›');
+    arrow.setAttribute('aria-hidden', 'true');
+    control.append(label, arrow);
+    return control;
   }
 
   function selectDay(day, section = 'activities') {
@@ -327,26 +354,15 @@
         item.append(heading, panel);
         return item;
       }
-      const control = button('view-row', '', () => {
-        const previous = rows.querySelector('[aria-expanded="true"]');
-        const opening = previous !== control;
-        if (previous) setCardExpanded(previous, false);
-        activeCard = opening ? card : undefined;
-        if (opening) {
-          setCardExpanded(control, true);
-          panel.scrollIntoView({ block: 'nearest' });
-        }
-      });
-      control.setAttribute('aria-controls', panel.id);
-      control.setAttribute('aria-expanded', String(!panel.hidden));
       const label = element('span', 'view-name', name);
+      const control = cardDisclosure(rows, panel, label, opening => {
+        activeCard = opening ? card : undefined;
+      });
       if (card.classList.contains('trip-card-featured')) {
         control.classList.add('view-row-featured');
         label.append(element('span', 'sr-only', ' (Highlighted)'));
       }
-      const arrow = element('span', 'view-arrow', '›');
-      arrow.setAttribute('aria-hidden', 'true');
-      control.append(timeLabel, label, arrow);
+      control.prepend(timeLabel);
       item.append(control, panel);
       return item;
     });
