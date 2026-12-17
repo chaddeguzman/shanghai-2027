@@ -502,6 +502,7 @@ main > section { padding: 1.25rem 0; }
   }
   .view-details h2 { margin: 0 0 .5rem; font: 500 1.65rem/1.1 var(--display); }
   .view-details p { overflow-wrap: anywhere; }
+  .view-details .hotel-options .view-stop { margin-block-start: .55rem; }
   .view-details::backdrop { background: var(--shadow); }
 
   @media (max-height: 39rem) {
