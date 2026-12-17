@@ -161,7 +161,7 @@
       }
     });
     control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
-    control.append(value, element('span', 'view-copy-label', 'Copy'));
+    control.append(value);
     row.append(element('span', 'view-stop-label', label), control);
     return row;
   }
