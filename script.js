@@ -301,7 +301,7 @@
       }
       panel.append(...formatCardNote(note));
       const stops = card.querySelector('.activity-stops');
-      if (stops || (category === 'activities' && !mapLinks.length)) {
+      if (stops || !mapLinks.length) {
         panel.append(activityStops(stops?.querySelectorAll('a') ?? []));
       } else {
         panel.append(...mapLinks);
