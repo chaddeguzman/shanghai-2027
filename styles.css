@@ -410,6 +410,8 @@ main > section { padding: 1.25rem 0; }
   .view-stop .view-stop-field { display: grid; gap: .2rem; margin-block: .35rem; }
   .view-stop-label { font-size: .76rem; font-weight: 650; }
   .view-copy-field {
+    justify-self: start;
+    max-inline-size: 100%;
     min-block-size: 44px;
     padding: .35rem .65rem;
     border: 1px solid var(--gold-card-edge);
