@@ -166,18 +166,23 @@
     return row;
   }
 
+  function locationDetails(link, name, { chineseName, chineseAddress, englishAddress }) {
+    const stop = element('div', 'view-stop');
+    const status = element('p', 'view-copy-status');
+    status.setAttribute('role', 'status');
+    const english = element('p', 'view-stop-field');
+    english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(englishAddress));
+    const map = mapButton(link.cloneNode(false), element('span', 'sr-only', ` for ${name}`));
+    stop.append(copyField('Chinese name', chineseName, status),
+      copyField('Chinese address', chineseAddress, status), english, map, status);
+    return stop;
+  }
+
   function activityStops(stops) {
     const navigation = element('div', 'view-stops');
     for (const link of stops) {
-      const stop = element('div', 'view-stop');
-      if (stops.length > 1) stop.append(element('h4', '', link.textContent));
-      const status = element('p', 'view-copy-status');
-      status.setAttribute('role', 'status');
-      const english = element('p', 'view-stop-field');
-      english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(link.dataset.englishAddress));
-      const map = mapButton(link.cloneNode(false), element('span', 'sr-only', ` for ${link.textContent}`));
-      stop.append(copyField('Chinese name', link.dataset.chineseName, status),
-        copyField('Chinese address', link.dataset.chineseAddress, status), english, map, status);
+      const stop = locationDetails(link, link.textContent, link.dataset);
+      if (stops.length > 1) stop.prepend(element('h4', '', link.textContent));
       navigation.append(stop);
     }
     if (!stops.length) navigation.append(element('p', 'view-stop-pending', 'Location to be decided'));
@@ -216,9 +221,18 @@
 
   const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
     const heading = document.querySelector('#itinerary');
+    const hotels = document.querySelector('.hotel-options').cloneNode(true);
+    for (const location of hotels.querySelectorAll('.hotel-location')) {
+      const name = location.closest('.trip-card').querySelector('h4').textContent;
+      const link = location.querySelector('a');
+      location.replaceWith(locationDetails(link, name, {
+        chineseName: location.querySelector('.hotel-name').textContent,
+        chineseAddress: location.querySelector('.hotel-address').textContent,
+        englishAddress: location.querySelector('.hotel-address-en').textContent,
+      }));
+    }
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
-      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true),
-      document.querySelector('.hotel-options').cloneNode(true));
+      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotels);
   }));
   const optionPicker = viewerOnly(element('div', 'trip-options'));
   optionPicker.setAttribute('role', 'group');
