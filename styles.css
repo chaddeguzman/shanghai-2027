@@ -502,9 +502,11 @@ main > section { padding: 1.25rem 0; }
   }
   .view-details h2 { margin: 0 0 .5rem; font: 500 1.65rem/1.1 var(--display); }
   .view-details p { overflow-wrap: anywhere; }
-  .view-details .hotel-options h4 { margin: 0; }
-  .view-details .hotel-options .view-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .view-details .hotel-options .view-stop { border-block-start: 0; padding-block-start: 0; }
+  .hotel-options h4 { margin: 0; }
+  .hotel-options .view-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .hotel-options .view-stop { border-block-start: 0; padding-block-start: 0; }
+  .view-card-details .hotel-options { margin-block: .8rem 0; }
+  .view-card-details .hotel-options .card-list { padding-inline-start: 0; }
   .view-details::backdrop { background: var(--shadow); }
 
   @media (max-height: 39rem) {

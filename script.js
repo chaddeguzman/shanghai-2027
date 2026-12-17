@@ -219,28 +219,33 @@
   details.append(detailsTitle, detailsContent, button('view-button', 'Close', () => details.close()));
   document.querySelector('main').append(details);
 
-  const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
-    const heading = document.querySelector('#itinerary');
+  function hotelOptions(idPrefix) {
     const hotels = document.querySelector('.hotel-options').cloneNode(true);
+    const list = hotels.querySelector('.card-list');
     for (const [index, location] of [...hotels.querySelectorAll('.hotel-location')].entries()) {
       const card = location.closest('.trip-card');
       const hotelHeading = card.querySelector('h4');
       const name = hotelHeading.textContent;
       const link = location.querySelector('a');
       const panel = element('div', 'view-card-details');
-      panel.id = `hotel-card-details-${index + 1}`;
+      panel.id = `${idPrefix}-hotel-${index + 1}`;
       panel.hidden = true;
       panel.append(locationDetails(link, name, {
         chineseName: location.querySelector('.hotel-name').textContent,
         chineseAddress: location.querySelector('.hotel-address').textContent,
         englishAddress: location.querySelector('.hotel-address-en').textContent,
       }));
-      hotelHeading.replaceChildren(cardDisclosure(hotels, panel, element('span', 'view-name', name)));
+      hotelHeading.replaceChildren(cardDisclosure(list, panel, element('span', 'view-name', name)));
       card.classList.remove('trip-card');
       location.replaceWith(panel);
     }
+    return hotels;
+  }
+
+  const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
+    const heading = document.querySelector('#itinerary');
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
-      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotels);
+      heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotelOptions('trip-info'));
   }));
   const optionPicker = viewerOnly(element('div', 'trip-options'));
   optionPicker.setAttribute('role', 'group');
@@ -283,7 +288,8 @@
 
   function cardDisclosure(container, panel, label, onToggle = () => {}) {
     const control = button('view-row', '', () => {
-      const previous = container.querySelector('.view-row[aria-expanded="true"]');
+      const expanded = '.view-row[aria-expanded="true"]';
+      const previous = container.querySelector(`:scope > li > ${expanded}, :scope > li > h4 > ${expanded}`);
       const opening = previous !== control;
       if (previous) setCardExpanded(previous, false);
       onToggle(opening);
@@ -342,7 +348,9 @@
       }
       panel.append(...formatCardNote(note));
       const stops = card.querySelector('.activity-stops');
-      if (stops || !mapLinks.length) {
+      if (card.hasAttribute('data-hotel-options')) {
+        panel.append(hotelOptions(panel.id));
+      } else if (stops || !mapLinks.length) {
         panel.append(activityStops(stops?.querySelectorAll('a') ?? []));
       } else {
         panel.append(...mapLinks);
