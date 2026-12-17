@@ -18,7 +18,7 @@
   const alternateTravel = {
     outbound: ['Flight time TBD', 'Outbound flight · MNL → PVG', '• Confirm the flight number, times and baggage allowance.\n• Allow time for bags and hotel transfer.'],
     checkout: ['Before airport transfer', 'Check out of the hotel', 'Pack and check out before the airport transfer. Set a time once the return flight is chosen.'],
-    transfer: ['Based on flight time', 'Transfer to Shanghai Pudong Airport (PVG)', '• Schedule the transfer around the return flight.\n• Confirm the terminal and airline check-in cutoff.\n\n上海浦东国际机场'],
+    transfer: ['Based on flight time', 'Transfer to Shanghai Pudong Airport (PVG)', '• Schedule the transfer around the return flight.\n• Confirm the terminal and airline check-in cutoff.'],
     return: ['Flight time TBD', 'Return flight · PVG → MNL', 'Confirm the flight number, times and baggage allowance.'],
   };
   const defaultOption = options[2];
@@ -133,6 +133,57 @@
     return node;
   }
 
+  function mapButton(link, destination) {
+    link.classList.add('view-button', 'view-map-link');
+    link.replaceChildren('Open in AMap', destination);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+
+  function copyField(label, text, status) {
+    const row = element('div', 'view-stop-field');
+    const value = element('span', '', text);
+    value.lang = 'zh-Hans';
+    const control = button('view-copy-field', '', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = `${label} copied.`;
+      } catch {
+        const selection = window.getSelection();
+        if (selection) {
+          const range = document.createRange();
+          range.selectNodeContents(value);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        status.textContent = 'Copy unavailable. Select and copy the text manually.';
+      }
+    });
+    control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
+    control.append(value, element('span', 'view-copy-label', 'Copy'));
+    row.append(element('span', 'view-stop-label', label), control);
+    return row;
+  }
+
+  function activityStops(stops) {
+    const navigation = element('div', 'view-stops');
+    for (const link of stops) {
+      const stop = element('div', 'view-stop');
+      if (stops.length > 1) stop.append(element('h4', '', link.textContent));
+      const status = element('p', 'view-copy-status');
+      status.setAttribute('role', 'status');
+      const english = element('p', 'view-stop-field');
+      english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(link.dataset.englishAddress));
+      const map = mapButton(link.cloneNode(false), element('span', 'sr-only', ` for ${link.textContent}`));
+      stop.append(copyField('Chinese name', link.dataset.chineseName, status),
+        copyField('Chinese address', link.dataset.chineseAddress, status), english, map, status);
+      navigation.append(stop);
+    }
+    if (!stops.length) navigation.append(element('p', 'view-stop-pending', 'Location to be decided'));
+    return navigation;
+  }
+
   const view = viewerOnly(element('section', 'day-view'));
   view.setAttribute('aria-labelledby', 'current-day-title');
   const header = element('header', 'view-heading');
@@ -244,15 +295,17 @@
       const mapLinks = [];
       for (const link of note.querySelectorAll('a')) {
         if (!/(^|\.)amap\.com$/i.test(link.hostname)) continue;
-        link.classList.add('view-button', 'view-map-link');
         const destination = link.querySelector('.sr-only') ?? element('span', 'sr-only', ` for ${name}`);
-        link.replaceChildren('Open in AMap', destination);
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        mapLinks.push(mapButton(link, destination));
         link.remove();
-        mapLinks.push(link);
       }
-      panel.append(...formatCardNote(note), ...mapLinks);
+      panel.append(...formatCardNote(note));
+      const stops = card.querySelector('.activity-stops');
+      if (stops || (category === 'activities' && !mapLinks.length)) {
+        panel.append(activityStops(stops?.querySelectorAll('a') ?? []));
+      } else {
+        panel.append(...mapLinks);
+      }
       const timeLabel = element('span', 'view-time', time);
       if (alwaysExpanded) {
         const heading = element('header', 'view-row view-row-static');

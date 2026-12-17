@@ -138,7 +138,7 @@ main > section { padding: 1.25rem 0; }
   clip-path: polygon(50% 0%, 61% 35%, 98% 36%, 69% 58%, 79% 94%, 50% 72%, 21% 94%, 31% 58%, 2% 36%, 39% 35%);
   content: '';
 }
-.trip-card p:last-child { margin: 0; font-size: .92rem; white-space: pre-line; }
+.trip-card > p:not(.card-meta) { margin: 0; font-size: .92rem; white-space: pre-line; }
 .hotel-options { margin-block: 1rem; }
 .hotel-options .trip-card h4 { margin: 0; }
 .hotel-options .trip-card p { margin: .3rem 0; }
@@ -403,6 +403,31 @@ main > section { padding: 1.25rem 0; }
   .view-card-details .view-note-block + .view-note-block { margin-block-start: .55rem; }
   .view-card-details li + li { margin-block-start: .25rem; }
   .view-map-link { display: inline-block; margin-top: .55rem; text-decoration: none; }
+  .view-stops { margin-block-start: .85rem; }
+  .view-stop, .view-stop-pending { border-block-start: 1px solid var(--line); padding-block-start: .7rem; }
+  .view-stop + .view-stop { margin-block-start: .75rem; }
+  .view-stop h4 { margin: 0 0 .35rem; font-size: .92rem; }
+  .view-stop .view-stop-field { display: grid; gap: .2rem; margin-block: .35rem; }
+  .view-stop-label, .view-copy-label { font-size: .76rem; font-weight: 650; }
+  .view-copy-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    min-block-size: 44px;
+    padding: .35rem .65rem;
+    border: 1px solid var(--gold-card-edge);
+    border-radius: .45rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    user-select: text;
+  }
+  .view-copy-field:is(:hover, :focus-visible) { background: var(--surface); }
+  .view-stop .view-copy-status:not(:empty) { margin-block-start: .35rem; }
 
   .view-card-disney {
     --castle-border: #8c7bb9;
