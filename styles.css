@@ -408,12 +408,8 @@ main > section { padding: 1.25rem 0; }
   .view-stop + .view-stop { margin-block-start: .75rem; }
   .view-stop h4 { margin: 0 0 .35rem; font-size: .92rem; }
   .view-stop .view-stop-field { display: grid; gap: .2rem; margin-block: .35rem; }
-  .view-stop-label, .view-copy-label { font-size: .76rem; font-weight: 650; }
+  .view-stop-label { font-size: .76rem; font-weight: 650; }
   .view-copy-field {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .6rem;
     min-block-size: 44px;
     padding: .35rem .65rem;
     border: 1px solid var(--gold-card-edge);
