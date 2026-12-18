@@ -13,6 +13,48 @@
     { code: 'B', start: 25, order: [1, 2, 3, 7, 4, 5, 6, 8] },
     { code: 'C', start: 26, order: [1, 2, 3, 4, 5, 6, 7, 8] },
   ];
+  const passportKey = 'shanghai-2027.passport.v1';
+  const airportTarget = { name: 'Pudong Airport terminal area', latitude: 31.15243, longitude: 121.80177, radius: 1300 }; // https://mapcarta.com/W230069192
+  // Stamp targets use verified WGS84 positions, independently of the AMap navigation links.
+  const passportStamps = [
+    { id: 'arrival', name: 'Shanghai Arrival', symbol: '沪', day: 'first', targets: [airportTarget] },
+    { id: 'yuyuan', name: 'Yuyuan Photoshoot', symbol: '园', targets: [
+      { name: 'Yuyuan Old Street and bazaar', latitude: 31.22850, longitude: 121.48710, radius: 250 }, // https://mapcarta.com/W62072391
+    ] },
+    { id: 'canal', name: 'Canal Cruiser', symbol: '船', targets: [
+      { name: 'Zhujiajiao Ancient Town', latitude: 31.11346, longitude: 121.05061, radius: 400 }, // https://mapcarta.com/N3424858409
+      { name: 'Kezhi Garden', latitude: 31.11515, longitude: 121.04782, radius: 200 }, // https://mapcarta.com/W1539751327
+    ] },
+    { id: 'wukang', name: 'Wukang Explorer', symbol: '楼', targets: [
+      { name: 'Wukang Building', latitude: 31.20627, longitude: 121.43370, radius: 180 }, // https://mapcarta.com/W293434151
+    ] },
+    { id: 'trees', name: '1000 Trees', symbol: '树', targets: [
+      { name: 'Tian An 1000 Trees', latitude: 31.25087, longitude: 121.44089, radius: 250 }, // https://mapcarta.com/W1078943456
+    ] },
+    { id: 'disney', name: 'Disney Day', symbol: '♛', targets: [
+      { name: 'Shanghai Disneyland park', latitude: 31.14626, longitude: 121.65617, radius: 700 }, // https://mapcarta.com/W494725605
+    ] },
+    { id: 'skyline', name: 'Skyline Explorer', symbol: '夜', targets: [
+      { name: 'The Bund waterfront', latitude: 31.24033, longitude: 121.48604, radius: 400 }, // https://mapcarta.com/25584078
+      { name: 'Oriental Pearl Tower', latitude: 31.24194, longitude: 121.49517, radius: 250 }, // https://mapcarta.com/24996676
+      { name: 'North Bund waterfront by the cruise terminal', latitude: 31.24912, longitude: 121.49555, radius: 350 }, // https://mapcarta.com/W156750260
+      { name: 'Lujiazui waterfront near the Museum of Art Pudong', latitude: 31.24024, longitude: 121.49203, radius: 250 }, // https://mapcarta.com/W803292747
+    ] },
+    { id: 'farewell', name: 'Shanghai Farewell', symbol: '航', day: 'last', targets: [airportTarget] },
+    { id: 'dumpling', name: 'Dumpling Hunter', symbol: '饺', bonus: true, targets: [
+      { name: 'Nanxiang Steamed Bun Restaurant', latitude: 31.22853, longitude: 121.48710, radius: 150 }, // https://mapcarta.com/N2485006011
+      { name: 'Yang’s Fried Dumplings, Huanghe Road', latitude: 31.23663, longitude: 121.46600, radius: 150 }, // https://mapcarta.com/N4441893097
+    ] },
+    { id: 'coffee', name: 'Coffee Explorer', symbol: '☕', bonus: true, targets: [
+      { name: 'Starbucks Reserve Roastery', latitude: 31.23249, longitude: 121.45767, radius: 150 }, // https://china.worldplaces.me/review/93210090-starbucks-reserve-roastery-shanghai.html
+      { name: 'Fullhouse TWT Coffee area opposite Wukang Building', latitude: 31.20627, longitude: 121.43370, radius: 180 }, // https://xmwbshequ.xinmin.cn/xmwbzone/tpjy/html/2026-01/20/content_37389_19238894.htm
+    ] },
+    { id: 'bakery', name: 'Bakery Trail', symbol: '麦', bonus: true, targets: [
+      { name: 'Wujiang Road bakery area near both flagships', latitude: 31.23096, longitude: 121.45391, radius: 200 }, // https://mapcarta.com/N6557310915
+    ] },
+    { id: 'market', name: 'Christmas Market', symbol: '✧', bonus: true, targets: [], pending: 'Available once a 2027 Christmas market is confirmed.' },
+  ];
+  const stampById = new Map(passportStamps.map(stamp => [stamp.id, stamp]));
   const formatDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const formatDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const alternateTravel = {
@@ -30,6 +72,9 @@
   let selected;
   let category = 'activities';
   let activeCard;
+  let collectedStamps = readPassportProgress();
+  let passportStorageNotice = '';
+  let refreshOpenPassport;
 
   function readPreference(key) {
     try {
@@ -44,6 +89,76 @@
       window.localStorage.setItem(key, value);
     } catch {
       // The selections still work for this visit when storage is blocked.
+    }
+  }
+
+  function readPassportProgress() {
+    try {
+      const saved = JSON.parse(readPreference(passportKey) ?? '{}');
+      return Object.fromEntries(passportStamps.flatMap(stamp => {
+        const record = saved?.[stamp.id];
+        return record && ['gps', 'manual'].includes(record.method) && typeof record.collectedAt === 'string'
+          && Number.isFinite(Date.parse(record.collectedAt)) ? [[stamp.id, record]] : [];
+      }));
+    } catch {
+      return {};
+    }
+  }
+
+  function stampStatus(stamp) {
+    const claim = collectedStamps[stamp.id];
+    return claim ? claim.method === 'gps' ? 'GPS collected' : 'Manually collected' : 'Not collected';
+  }
+
+  function stampEligibility(stamp) {
+    if (stamp.pending || !stamp.targets.length) return stamp.pending || 'Location to be decided.';
+    if (stamp.day) {
+      const index = stamp.day === 'first' ? 0 : days.length - 1;
+      const planned = calendarDate(option, index);
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(new Date());
+      const date = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      const today = `${date.year}-${date.month}-${date.day}`;
+      if (today !== planned.toISOString().slice(0, 10)) return `Available on ${formatDay.format(planned)} (Shanghai time).`;
+    }
+    return '';
+  }
+
+  function distanceMeters(position, target) {
+    const radians = degrees => degrees * Math.PI / 180;
+    const latitude = radians(target.latitude - position.latitude);
+    const longitude = radians(target.longitude - position.longitude);
+    const arc = Math.sin(latitude / 2) ** 2 +
+      Math.cos(radians(position.latitude)) * Math.cos(radians(target.latitude)) * Math.sin(longitude / 2) ** 2;
+    return 6371000 * 2 * Math.asin(Math.min(1, Math.sqrt(arc)));
+  }
+
+  function recordStamp(stamp, method) {
+    const blocked = stampEligibility(stamp);
+    if (blocked) return blocked;
+    collectedStamps = { ...collectedStamps, ...readPassportProgress() };
+    if (collectedStamps[stamp.id]) {
+      refreshStampButtons();
+      return `${stampStatus(stamp)} · Stamp already collected.`;
+    }
+    collectedStamps[stamp.id] = { method, collectedAt: new Date().toISOString() };
+    try {
+      window.localStorage.setItem(passportKey, JSON.stringify(collectedStamps));
+      passportStorageNotice = '';
+    } catch {
+      passportStorageNotice = 'Browser storage is unavailable. Progress can only be kept for this visit.';
+    }
+    refreshStampButtons();
+    return `${stampStatus(stamp)} · Stamp added to your Passport.`;
+  }
+
+  function refreshStampButtons() {
+    for (const control of document.querySelectorAll('[data-passport-stamp]')) {
+      const stamp = stampById.get(control.dataset.passportStamp);
+      control.textContent = collectedStamps[stamp.id]
+        ? `${stamp.name} · ${stampStatus(stamp)}`
+        : stamp.pending ? `${stamp.name} · Pending` : `Check in · ${stamp.name}`;
     }
   }
 
@@ -216,7 +331,8 @@
   const detailsTitle = element('h2');
   detailsTitle.id = 'view-details-title';
   const detailsContent = element('div');
-  details.append(detailsTitle, detailsContent, button('view-button', 'Close', () => details.close()));
+  const detailsClose = button('view-button', 'Close', () => details.close());
+  details.append(detailsTitle, detailsContent, detailsClose);
   document.querySelector('main').append(details);
 
   function hotelOptions(idPrefix, title) {
@@ -248,6 +364,8 @@
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
       heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotelOptions('trip-info'));
   }));
+  const heroActions = viewerOnly(element('div', 'hero-actions'));
+  heroActions.append(tripInfo, button('view-button passport-button', 'Passport', () => showPassport()));
   const optionPicker = viewerOnly(element('div', 'trip-options'));
   optionPicker.setAttribute('role', 'group');
   optionPicker.setAttribute('aria-label', 'Provisional trip dates');
@@ -270,7 +388,7 @@
     return control;
   });
   optionPicker.append(...optionButtons);
-  document.querySelector('.hero').append(tripInfo, optionPicker);
+  document.querySelector('.hero').append(heroActions, optionPicker);
 
   function dateRange(plan) {
     return `${formatDate.format(calendarDate(plan, 0))} – ${formatDate.format(calendarDate(plan, days.length - 1))}`;
@@ -279,8 +397,165 @@
   function openDetails(heading, ...content) {
     detailsTitle.textContent = heading;
     detailsContent.replaceChildren(...content);
+    const isPassport = content.some(node => node.classList.contains('passport-content'));
+    details.classList.toggle('passport-details', isPassport);
+    if (isPassport) details.prepend(detailsClose);
+    else details.append(detailsClose);
     details.showModal();
   }
+
+  function showPassport(stampId) {
+    const content = element('div', 'passport-content');
+    const intro = element('p', 'passport-intro', 'Your personal collection · saved in this browser');
+    const checkin = element('section', 'passport-checkin');
+    const selectedTitle = element('h3');
+    const targetText = element('p', 'passport-target');
+    const controls = element('div', 'passport-checkin-actions');
+    const checkButton = button('view-button passport-check-button', 'Check in', checkLocation);
+    const manualButton = button('view-button passport-manual-button', 'Collect manually', () => {
+      if (!manualAvailable || busy || collectedStamps[stamp.id]) return;
+      manualAvailable = false;
+      notice = recordStamp(stamp, 'manual');
+      render();
+    });
+    const feedback = element('p', 'passport-feedback');
+    feedback.setAttribute('role', 'status');
+    const storageNotice = element('p', 'passport-storage-notice');
+    controls.append(checkButton, manualButton);
+    checkin.append(selectedTitle, targetText, controls, feedback);
+
+    const groups = [
+      { name: 'Milestones', stamps: passportStamps.filter(item => !item.bonus) },
+      { name: 'Bonus stamps', stamps: passportStamps.filter(item => item.bonus) },
+    ];
+    const stampButtons = new Map();
+    let stamp = stampById.get(stampId) ?? passportStamps.find(item => !collectedStamps[item.id] && !item.pending) ?? passportStamps[0];
+    let notice = '';
+    let manualAvailable = false;
+    let busy = false;
+    let requestVersion = 0;
+
+    for (const group of groups) {
+      group.section = element('section', 'passport-collection');
+      const heading = element('div', 'passport-progress-heading');
+      heading.append(element('h3', '', group.name));
+      group.count = element('span', 'passport-progress-count');
+      heading.append(group.count);
+      group.track = element('div', 'passport-progress-track');
+      group.track.setAttribute('role', 'progressbar');
+      group.track.setAttribute('aria-label', `${group.name} collected`);
+      group.track.setAttribute('aria-valuemin', '0');
+      group.track.setAttribute('aria-valuemax', String(group.stamps.length));
+      group.fill = element('span');
+      group.track.append(group.fill);
+      const grid = element('div', 'passport-grid');
+      for (const item of group.stamps) {
+        const control = button('passport-stamp', '', () => {
+          requestVersion++;
+          stamp = item;
+          notice = '';
+          manualAvailable = false;
+          busy = false;
+          render();
+          checkin.scrollIntoView({ block: 'nearest' });
+        });
+        const seal = element('span', 'passport-seal', item.symbol);
+        seal.setAttribute('aria-hidden', 'true');
+        const state = element('small', 'passport-stamp-state');
+        control.append(seal, element('strong', 'passport-stamp-name', item.name), state);
+        stampButtons.set(item.id, { control, state });
+        grid.append(control);
+      }
+      group.section.append(heading, group.track, grid);
+    }
+    content.append(intro, checkin, ...groups.map(group => group.section), storageNotice);
+
+    function render() {
+      const blocked = stampEligibility(stamp);
+      const collected = Boolean(collectedStamps[stamp.id]);
+      selectedTitle.textContent = stamp.name;
+      targetText.textContent = stamp.targets.map(target => target.name).join(' · ');
+      targetText.hidden = !stamp.targets.length;
+      checkButton.disabled = busy || collected || Boolean(blocked);
+      checkButton.textContent = busy ? 'Checking location…' : 'Check in';
+      manualButton.hidden = !manualAvailable || busy || collected || Boolean(blocked);
+      feedback.textContent = notice || (collected ? stampStatus(stamp) : blocked || 'Check in when you are nearby.');
+      storageNotice.textContent = passportStorageNotice;
+      storageNotice.hidden = !passportStorageNotice;
+      for (const group of groups) {
+        const count = group.stamps.filter(item => collectedStamps[item.id]).length;
+        group.count.textContent = `${count} of ${group.stamps.length} collected`;
+        group.track.setAttribute('aria-valuenow', String(count));
+        group.fill.style.width = `${100 * count / group.stamps.length}%`;
+      }
+      for (const item of passportStamps) {
+        const { control, state } = stampButtons.get(item.id);
+        const collected = Boolean(collectedStamps[item.id]);
+        control.setAttribute('aria-pressed', String(stamp.id === item.id));
+        control.dataset.collected = String(collected);
+        control.dataset.bonus = String(Boolean(item.bonus));
+        state.textContent = collected ? stampStatus(item) : stampEligibility(item) || 'Available to check in';
+      }
+    }
+
+    function checkLocation() {
+      if (busy || collectedStamps[stamp.id] || stampEligibility(stamp)) return;
+      const version = ++requestVersion;
+      const targetStamp = stamp;
+      const active = () => requestVersion === version && details.open && detailsContent.contains(content);
+      busy = true;
+      manualAvailable = false;
+      notice = 'Checking your location…';
+      render();
+      const unavailable = message => {
+        if (!active()) return;
+        busy = false;
+        manualAvailable = true;
+        notice = message;
+        render();
+      };
+      if (!navigator.geolocation) {
+        unavailable('Location is unavailable. Retry or collect manually.');
+        return;
+      }
+      try {
+        navigator.geolocation.getCurrentPosition(position => {
+          if (!active()) return;
+          const { latitude, longitude, accuracy } = position.coords;
+          if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+              !Number.isFinite(accuracy) || accuracy <= 0 || accuracy > 100 ||
+              !Number.isFinite(position.timestamp) || Date.now() - position.timestamp > 60000) {
+            unavailable('The location is too inaccurate or stale. Retry or collect manually.');
+            return;
+          }
+          busy = false;
+          const nearby = targetStamp.targets.some(target => distanceMeters(position.coords, target) <= target.radius);
+          notice = nearby ? recordStamp(targetStamp, 'gps') : 'Outside the check-in area. Try again when closer.';
+          render();
+        }, error => {
+          const message = error.code === 1 ? 'Location permission was denied.'
+            : error.code === 3 ? 'The location check timed out.' : 'Location is unavailable.';
+          unavailable(`${message} Retry or collect manually.`);
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+      } catch {
+        unavailable('Location is unavailable. Retry or collect manually.');
+      }
+    }
+
+    refreshOpenPassport = render;
+    render();
+    openDetails('Shanghai Passport', content);
+  }
+
+  details.addEventListener('close', () => {
+    if (!details.open) refreshOpenPassport = undefined;
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== passportKey && event.key !== null) return;
+    collectedStamps = readPassportProgress();
+    refreshStampButtons();
+    refreshOpenPassport?.();
+  });
 
   function setCardExpanded(control, expanded) {
     control.setAttribute('aria-expanded', String(expanded));
@@ -317,6 +592,18 @@
     showCategory(section);
   }
 
+  function cardStatus(card) {
+    const status = card.dataset.cardStatus;
+    return ['highlight', 'standard', 'optional'].includes(status) ? status
+      : card.classList.contains('trip-card-featured') ? 'highlight' : 'standard';
+  }
+
+  function cardName(tag, name, status) {
+    const label = element(tag, 'view-name', name);
+    label.append(' ', element('span', 'view-card-status', status[0].toUpperCase() + status.slice(1)));
+    return label;
+  }
+
   function showCategory(key) {
     if (root.classList.contains('shanghai-editor-mode')) return;
     category = key;
@@ -332,6 +619,7 @@
     const cards = [...source.querySelectorAll(`${column} .trip-card`)];
     const items = cards.map((card, index) => {
       const item = element('li');
+      const status = cardStatus(card);
       if (card.dataset.cardTheme === 'disney') item.classList.add('view-card-disney');
       const alwaysExpanded = card.hasAttribute('data-always-expanded');
       const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
@@ -363,20 +651,31 @@
       } else {
         panel.append(...mapLinks);
       }
+      const stampIds = (card.dataset.passportStamps ?? '').split(/\s+/).filter(id => stampById.has(id));
+      if (stampIds.length) {
+        const actions = element('div', 'view-passport-actions');
+        for (const id of stampIds) {
+          const control = button('view-button passport-stamp-link', '', () => showPassport(id));
+          control.dataset.passportStamp = id;
+          actions.append(control);
+        }
+        panel.append(actions);
+      }
       const timeLabel = element('span', 'view-time', time);
       if (alwaysExpanded) {
         const heading = element('header', 'view-row view-row-static');
-        heading.append(timeLabel, element('h3', 'view-name', name));
+        heading.dataset.cardStatus = status;
+        heading.append(timeLabel, cardName('h3', name, status));
         item.append(heading, panel);
         return item;
       }
-      const label = element('span', 'view-name', name);
+      const label = cardName('span', name, status);
       const control = cardDisclosure(rows, panel, label, opening => {
         activeCard = opening ? card : undefined;
       });
-      if (card.classList.contains('trip-card-featured')) {
+      control.dataset.cardStatus = status;
+      if (status === 'highlight') {
         control.classList.add('view-row-featured');
-        label.append(element('span', 'sr-only', ' (Highlighted)'));
       }
       control.prepend(timeLabel);
       item.append(control, panel);
@@ -384,6 +683,7 @@
     });
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
     rows.replaceChildren(...items);
+    refreshStampButtons();
     rows.scrollTop = 0;
   }
 
