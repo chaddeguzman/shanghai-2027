@@ -129,6 +129,11 @@ main > section { padding: 1.25rem 0; }
   color: var(--gold-card-ink);
 }
 .trip-card[data-card-status="optional"] a { color: inherit; }
+.trip-card[data-card-theme="disney"] {
+  border-color: #8c7bb9;
+  background: #24213e;
+  color: #f4efff;
+}
 .trip-card h5 { margin-top: .2rem; }
 .trip-card-featured h5, .view-row-featured .view-name {
   position: relative;
@@ -470,6 +475,8 @@ main > section { padding: 1.25rem 0; }
     gap: .25rem;
     padding: .8rem clamp(4.6rem, 14%, 7rem) .85rem .95rem;
     border-color: var(--castle-border);
+    background: linear-gradient(115deg, #292047, #34346d 65%, #574071);
+    color: var(--castle-ink);
   }
   .view-card-disney .view-row-static::before {
     position: absolute;
@@ -505,8 +512,7 @@ main > section { padding: 1.25rem 0; }
     content: '';
   }
   .view-card-disney .view-name { font: 600 clamp(1.15rem, 3vw, 1.6rem)/1.12 var(--display); }
-  .view-card-disney .view-row-static[data-card-status="optional"]::after { background: #695077; }
-  .view-card-disney .view-card-details strong, .view-card-disney .view-card-details li::marker { color: var(--castle-gold); }
+  .view-card-disney .view-time, .view-card-disney .view-card-details strong, .view-card-disney .view-card-details li::marker { color: var(--castle-gold); }
   .view-card-disney .view-card-details {
     border-color: var(--castle-border);
     background: #24213e;
