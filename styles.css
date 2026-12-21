@@ -101,6 +101,22 @@ main > section { padding: 1.25rem 0; }
   box-shadow: inset .2rem 0 var(--gold-card-edge);
 }
 
+.day-picker a.is-disney-day {
+  border-color: #8c7bb9;
+  background: linear-gradient(115deg, #292047, #34346d 65%, #574071);
+  color: #f4efff;
+}
+.day-picker a.is-disney-day:is(:hover, :focus-visible) {
+  border-color: #ffe2a1;
+  background: linear-gradient(115deg, #3e305e, #45447d 65%, #695088);
+}
+.day-picker a.is-disney-day[aria-current="true"] {
+  border-color: #ffe2a1;
+  background: linear-gradient(115deg, #594383, #514a90 65%, #795c9c);
+  color: #fff2cf;
+  box-shadow: inset .2rem 0 #ffe2a1;
+}
+
 .day-panel + .day-panel { margin-top: 2rem; }
 .day-panel[hidden] { display: none; }
 .day-panel[hidden] + .day-panel { margin-top: 0; }
@@ -714,6 +730,7 @@ main > section { padding: 1.25rem 0; }
     .day-picker a small { font-size: .68rem; text-align: center; }
     .day-picker .day-route { display: none; }
     .day-picker a[aria-current="true"] { box-shadow: inset 0 -.17rem var(--gold-card-edge); }
+  .day-picker a.is-disney-day[aria-current="true"] { box-shadow: inset 0 -.17rem #ffe2a1; }
     .day-view { margin-top: .55rem; }
     .view-rows { overflow: visible; }
     .view-row { min-height: 3.15rem; }
