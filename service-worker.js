@@ -1,0 +1,126 @@
+'use strict';
+
+const base = new URL(self.registration.scope);
+const prefix = 'shanghai-offline:' + base.pathname + ':';
+const metadataCache = prefix + 'metadata';
+const metadataURL = new URL('_offline-copy', base).href;
+const files = [
+  'index.html', 'styles.css', 'script.js', 'service-worker.js', 'favicon.png',
+  'assets/images/shanghai-skyline.svg', 'assets/images/shanghai-skyline.jpg',
+  'assets/images/shanghai-christmas-ornaments.jpg',
+];
+let download;
+
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+async function digest(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
+}
+
+async function network(name) {
+  const response = await fetch(new URL(name, base), {
+    cache: 'no-store', signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok || response.redirected) throw new Error('Could not download ' + name);
+  return response;
+}
+
+async function latestManifest() {
+  const manifest = await (await network('offline-manifest.json')).json();
+  if (!manifest || !/^[0-9a-f]{64}$/.test(manifest.version) ||
+      Object.keys(manifest.files ?? {}).length !== files.length ||
+      files.some(name => !/^[0-9a-f]{64}$/.test(manifest.files[name]))) {
+    throw new Error('Invalid itinerary download manifest.');
+  }
+  if (await digest(new TextEncoder().encode(JSON.stringify(manifest.files))) !== manifest.version) {
+    throw new Error('The download manifest is inconsistent.');
+  }
+  return manifest;
+}
+
+async function savedCopy() {
+  const metadata = await caches.open(metadataCache);
+  const response = await metadata.match(metadataURL);
+  if (!response) return null;
+  try {
+    const record = await response.json();
+    if (typeof record.cacheName !== 'string' || !record.cacheName.startsWith(prefix + 'pack-') ||
+        !/^[0-9a-f]{64}$/.test(record.version) || !Number.isFinite(Date.parse(record.savedAt)) ||
+        !await caches.has(record.cacheName)) return null;
+    const cache = await caches.open(record.cacheName);
+    if (!(await Promise.all(files.map(name => cache.match(new URL(name, base))))).every(Boolean)) return null;
+    return record;
+  } catch {
+    return null;
+  }
+}
+
+async function status() {
+  const saved = await savedCopy();
+  try {
+    const manifest = await latestManifest();
+    return { saved, reachable: true, update: Boolean(saved && saved.version !== manifest.version) };
+  } catch {
+    return { saved, reachable: false, update: false };
+  }
+}
+
+async function save() {
+  const previous = await savedCopy();
+  const manifest = await latestManifest();
+  const cacheName = prefix + 'pack-' + manifest.version + '-' + crypto.randomUUID();
+  const cache = await caches.open(cacheName);
+  try {
+    for (const name of files) {
+      const response = await network(name);
+      const copy = response.clone();
+      const bytes = /\.(?:png|jpg)$/.test(name)
+        ? await response.arrayBuffer()
+        : new TextEncoder().encode((await response.text()).replace(/\r\n/g, '\n'));
+      if (await digest(bytes) !== manifest.files[name]) throw new Error('The itinerary changed during download. Please retry.');
+      await cache.put(new URL(name, base), copy);
+    }
+    const record = { cacheName, version: manifest.version, savedAt: new Date().toISOString() };
+    const metadata = await caches.open(metadataCache);
+    await metadata.put(metadataURL, new Response(JSON.stringify(record)));
+    // Preserve the last complete edition while retiring older packages.
+    for (const name of await caches.keys().catch(() => [])) {
+      if (name.startsWith(prefix + 'pack-') && name !== cacheName && name !== previous?.cacheName) {
+        await caches.delete(name).catch(() => {});
+      }
+    }
+    return { saved: record, reachable: true, update: false };
+  } catch (error) {
+    await caches.delete(cacheName).catch(() => {});
+    throw error;
+  }
+}
+
+self.addEventListener('message', event => {
+  const port = event.ports[0];
+  if (!port || !['status', 'save'].includes(event.data?.action)) return;
+  const action = event.data.action;
+  if (action === 'save' && !download) download = save().finally(() => { download = undefined; });
+  event.waitUntil((action === 'save' ? download : status())
+    .then(result => port.postMessage(result))
+    .catch(async error => port.postMessage({ error: error.message, saved: await savedCopy().catch(() => null) })));
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
+  const name = url.pathname.slice(base.pathname.length) || 'index.html';
+  if (!files.includes(name)) return;
+  event.respondWith((async () => {
+    const saved = await savedCopy().catch(() => null);
+    if (saved) {
+      const cache = await caches.open(saved.cacheName);
+      const response = await cache.match(new URL(name, base));
+      if (response) return response;
+    }
+    return fetch(event.request);
+  })());
+});
