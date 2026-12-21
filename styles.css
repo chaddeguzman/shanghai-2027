@@ -354,6 +354,14 @@ main > section { padding: 1.25rem 0; }
   }
   .view-heading .card-meta { color: var(--seasonal-red); font-size: .8rem; font-weight: 550; }
   .view-heading .day-anchor { margin: .3rem 0 0; color: var(--muted); font-size: .75rem; }
+  .view-heading.is-disney-day {
+    background: linear-gradient(115deg, #292047, #34346d 65%, #574071);
+    color: #f4efff;
+    border-bottom: 1px solid #8c7bb9;
+  }
+  .view-heading.is-disney-day .card-meta { color: #ffe2a1; }
+  .view-heading.is-disney-day .day-anchor { color: #e1d4ff; }
+  .view-heading.is-disney-day .today-next { background: #24213e; border-color: #8c7bb9; }
   .today-next {
     display: flex;
     align-items: center;

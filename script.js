@@ -803,6 +803,7 @@
     if (root.classList.contains('shanghai-editor-mode')) return;
     category = key;
     const source = panelFor(selected);
+    header.classList.toggle('is-disney-day', selected.link.classList.contains('is-disney-day'));
     date.textContent = formatDay.format(calendarDate(option, selected.index));
     title.textContent = source.querySelector('h3').textContent;
     highlight.textContent = source.querySelector('.day-anchor')?.textContent ?? '';
