@@ -250,6 +250,30 @@ main > section { padding: 1.25rem 0; }
   }
   .trip-options small { font-size: .71rem; font-weight: 500; }
   .trip-option-recommendation { font-size: .63rem; font-weight: 600; }
+  .travel-tools {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem .8rem;
+    min-width: 0;
+  }
+  .today-bar, .offline-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .55rem;
+    min-width: 0;
+    font-size: .75rem;
+  }
+  .today-clock, .offline-status { color: var(--muted); overflow-wrap: anywhere; }
+  .offline-ready .offline-status { color: var(--selection-accent); }
+  .today-button { background: var(--gold-card); border-color: var(--gold-card-edge); color: var(--gold-card-ink); }
+  .today-button:hover { background: var(--gold-card); color: var(--gold-card-ink); }
+  .offline-action { text-decoration: none; }
+  .offline-action:disabled { opacity: .6; cursor: default; }
+  .today-button[hidden], .today-next[hidden], .today-next-action[hidden] { display: none; }
 
   main > section {
     display: grid;
@@ -285,6 +309,8 @@ main > section { padding: 1.25rem 0; }
     white-space: nowrap;
   }
   .day-picker a:focus-visible { outline-offset: -3px; }
+  .day-picker a.is-today { border-color: var(--gold-card-edge); }
+  .day-picker a.is-today small { font-weight: 750; }
 
   .day-view {
     display: grid;
@@ -312,6 +338,20 @@ main > section { padding: 1.25rem 0; }
   }
   .view-heading .card-meta { color: var(--seasonal-red); font-size: .8rem; font-weight: 550; }
   .view-heading .day-anchor { margin: .3rem 0 0; color: var(--muted); font-size: .75rem; }
+  .today-next {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .75rem;
+    flex-wrap: wrap;
+    margin-top: .55rem;
+    padding: .45rem .65rem;
+    border: 1px solid var(--gold-card-edge);
+    border-radius: .55rem;
+    background: var(--seasonal-rail);
+  }
+  .today-next-text { margin: 0; font-size: .79rem; color: var(--seasonal-title); }
+  .today-next-action { flex: none; border-color: var(--gold-card-edge); }
 
   .view-categories {
     display: flex;

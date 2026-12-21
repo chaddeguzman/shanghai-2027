@@ -1,0 +1,13 @@
+{
+  "version": "1451c5135d02cc8577372720182b25a7376d62672f7c3b4c2f8fa30e8e7cd2ff",
+  "files": {
+    "index.html": "be011b0fede6a1ea9d3ab31f4b47cb13c5661dcd2bb76596ac537ae88e2e9149",
+    "favicon.png": "1a6ed9a31e4b1a86d69bba6f6e6418bd36b9b3a83434a2e8d3ff43c3de5031b1",
+    "styles.css": "02e324b7c64729140c3865e11dc92c7aedcc69770daf40039b3184dd6b894c8a",
+    "script.js": "cf63ba33a5d914fc9dcaa9e51c61fc3da298674a7f930edfd73a7f49c0d5cd9c",
+    "service-worker.js": "bd87598b84693e0d4b3a01f9218b87148f0d54e6b41a727ab049a2f483bf41ff",
+    "assets/images/shanghai-skyline.svg": "b047ee970c98a1b03cbe7ed779481574da954386d7939e1e05ffdd95aaf88dfd",
+    "assets/images/shanghai-skyline.jpg": "84f78081f4285973b971a9dbe9a9e1a062d4136eb2e178c314593bd48a8f6e25",
+    "assets/images/shanghai-christmas-ornaments.jpg": "ec01dbfc48979d29080bdc9745a517883b08495b63916e1b5cb00e771f256e00"
+  }
+}

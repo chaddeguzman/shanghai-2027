@@ -57,6 +57,17 @@
   const stampById = new Map(passportStamps.map(stamp => [stamp.id, stamp]));
   const formatDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const formatDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const shanghaiClock = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const shanghaiTime = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai', hour: 'numeric', minute: '2-digit',
+  });
+  const shanghaiSavedAt = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
   const alternateTravel = {
     outbound: ['Flight time TBD', 'Outbound flight · MNL → PVG', '• Confirm the flight number, times and baggage allowance.\n• Allow time for bags and hotel transfer.'],
     checkout: ['Before airport transfer', 'Check out of the hotel', 'Pack and check out before the airport transfer. Set a time once the return flight is chosen.'],
@@ -115,12 +126,7 @@
     if (stamp.day) {
       const index = stamp.day === 'first' ? 0 : days.length - 1;
       const planned = calendarDate(option, index);
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-      }).formatToParts(new Date());
-      const date = Object.fromEntries(parts.map(part => [part.type, part.value]));
-      const today = `${date.year}-${date.month}-${date.day}`;
-      if (today !== planned.toISOString().slice(0, 10)) return `Available on ${formatDay.format(planned)} (Shanghai time).`;
+      if (shanghaiNow().date !== planned.getTime()) return `Available on ${formatDay.format(planned)} (Shanghai time).`;
     }
     return '';
   }
@@ -226,6 +232,39 @@
     return new Date(Date.UTC(2027, 10, plan.start + index));
   }
 
+  function shanghaiNow(now = new Date()) {
+    const parts = Object.fromEntries(shanghaiClock.formatToParts(now).map(part => [part.type, part.value]));
+    return {
+      date: Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)),
+      minute: Number(parts.hour) * 60 + Number(parts.minute),
+      label: shanghaiTime.format(now),
+    };
+  }
+
+  function todayFor(now = shanghaiNow()) {
+    return days.find(day => calendarDate(option, day.index).getTime() === now.date);
+  }
+
+  function scheduledMinute(time) {
+    const start = time.trim().split(/\s*[–—]\s*/)[0];
+    const match = start.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+    if (!match) return null;
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    if (minute > 59 || (match[3] ? hour < 1 || hour > 12 : hour > 23)) return null;
+    return (match[3] ? hour % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0) : hour) * 60 + minute;
+  }
+
+  function nextScheduled(day, now) {
+    const cards = panelFor(day).querySelectorAll('.card-column:not(.food-column) .trip-card');
+    return [...cards].map(card => {
+      const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
+      const [time, name] = override ?? [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
+      return { card, time, name, minute: scheduledMinute(time) };
+    }).filter(item => item.minute !== null && item.minute >= now.minute)
+      .sort((a, b) => a.minute - b.minute)[0];
+  }
+
   function panelFor(day) {
     return days[option.order[day.index] - 1].panel;
   }
@@ -234,6 +273,7 @@
     const editing = root.classList.contains('shanghai-editor-mode');
     for (const day of days) {
       const panel = editing ? day.panel : panelFor(day);
+      if (editing) day.link.classList.remove('is-today');
       day.route.textContent = panel.querySelector('h3').textContent;
       day.link.querySelector('small').textContent = editing
         ? panel.querySelector('time').textContent
@@ -311,7 +351,20 @@
   const title = element('h2');
   title.id = 'current-day-title';
   const highlight = element('p', 'day-anchor');
-  header.append(date, title, highlight);
+  const nextPanel = element('div', 'today-next');
+  const nextText = element('p', 'today-next-text');
+  const nextAction = button('view-button today-next-action', 'View activity', () => {
+    const day = todayFor();
+    const next = day && nextScheduled(day, shanghaiNow());
+    if (!next) { refreshToday(); return; }
+    activeCard = next.card;
+    selectDay(day, 'activities');
+    const index = [...panelFor(day).querySelectorAll('.card-column:not(.food-column) .trip-card')].indexOf(next.card);
+    rows.children[index]?.scrollIntoView({ block: 'nearest' });
+  });
+  nextPanel.append(nextText, nextAction);
+  nextPanel.hidden = true;
+  header.append(date, title, highlight, nextPanel);
 
   const categories = element('div', 'view-categories');
   categories.setAttribute('aria-label', 'Day sections');
@@ -379,7 +432,7 @@
         button.setAttribute('aria-pressed', String(options[index] === option));
       }
       refreshDayRoutes();
-      selectDay(rememberedDay(), category);
+      selectDay(todayFor() ?? rememberedDay(), category);
     });
     control.setAttribute('aria-pressed', String(plan === option));
     const label = element('span', '', `Option ${plan.code}`);
@@ -388,7 +441,145 @@
     return control;
   });
   optionPicker.append(...optionButtons);
-  document.querySelector('.hero').append(heroActions, optionPicker);
+  const travelTools = viewerOnly(element('div', 'travel-tools'));
+  const todayBar = element('div', 'today-bar');
+  const todayButton = button('view-button today-button', 'Today', () => {
+    const day = todayFor();
+    if (!day) { refreshToday(); return; }
+    clearDayLink();
+    activeCard = undefined;
+    selectDay(day);
+    revealDayHeading();
+  });
+  const todayText = element('span', 'today-clock');
+  todayBar.append(todayButton, todayText);
+  const offlineBar = element('div', 'offline-bar');
+  const offlineStatus = element('span', 'offline-status', 'Offline itinerary');
+  offlineStatus.setAttribute('role', 'status');
+  const offlineAction = button('view-button offline-action', 'Save for offline', saveOffline);
+  offlineBar.append(offlineStatus, offlineAction);
+  travelTools.append(todayBar, offlineBar);
+  document.querySelector('.hero').append(heroActions, optionPicker, travelTools);
+
+  function refreshToday() {
+    if (root.classList.contains('shanghai-editor-mode')) return;
+    const now = shanghaiNow();
+    const today = todayFor(now);
+    if (selected) date.textContent = formatDay.format(calendarDate(option, selected.index));
+    for (const day of days) {
+      day.link.classList.toggle('is-today', day === today);
+      const label = day.link.querySelector('small');
+      label.textContent = formatDay.format(calendarDate(option, day.index)) + (day === today ? ' · Today' : '');
+    }
+    todayButton.hidden = !today;
+    todayButton.textContent = today ? `Today · Day ${today.index + 1}` : 'Today';
+    const remaining = Math.round((calendarDate(option, 0).getTime() - now.date) / 86400000);
+    todayText.textContent = today ? `${now.label} Shanghai` : remaining > 0
+      ? `${remaining} ${remaining === 1 ? 'day' : 'days'} until departure` : 'Trip complete';
+    nextPanel.hidden = selected !== today || !today;
+    if (!today || selected !== today) return;
+    date.textContent = `Today · ${formatDay.format(calendarDate(option, today.index))} · ${now.label} Shanghai`;
+    const next = nextScheduled(today, now);
+    if (next) {
+      const minutes = next.minute - now.minute;
+      nextText.textContent = `Next scheduled · ${next.time} · ${next.name} · ${minutes === 0 ? 'Now' : minutes < 60 ? `in ${minutes} min` : `in ${Math.floor(minutes / 60)}h ${minutes % 60}m`}`;
+    } else {
+      nextText.textContent = 'No upcoming fixed times · See today’s full plan below.';
+    }
+    nextAction.hidden = !next;
+  }
+
+  let offlineWorker;
+  let offlineBusy = false;
+  let offlineInfo;
+  function workerRequest(action) {
+    return new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Offline operation timed out.')); }, action === 'save' ? 190000 : 30000);
+      channel.port1.onmessage = event => {
+        clearTimeout(timer);
+        channel.port1.close();
+        resolve(event.data);
+      };
+      offlineWorker.postMessage({ action }, [channel.port2]);
+    });
+  }
+
+  function renderOffline(info) {
+    offlineInfo = info;
+    const saved = info?.saved;
+    const reachable = info?.reachable;
+    const label = saved ? (info.update ? 'Update available' : reachable === false ? 'Using saved copy' : 'Ready offline') : 'Save for offline';
+    offlineBar.classList.toggle('offline-ready', Boolean(saved));
+    offlineStatus.textContent = saved
+      ? `${label} · Saved ${shanghaiSavedAt.format(new Date(saved.savedAt))} (Shanghai)`
+      : reachable === false ? 'Offline copy unavailable · Connect to download' : 'Offline itinerary';
+    if (info?.error) offlineStatus.textContent += ` · ${info.error}`;
+    offlineAction.textContent = info?.error ? 'Retry' : saved ? 'Update offline copy' : 'Save for offline';
+    offlineAction.disabled = offlineBusy || reachable === false;
+  }
+
+  async function refreshOffline() {
+    if (!offlineWorker || offlineBusy) return;
+    try { renderOffline(await workerRequest('status')); }
+    catch { renderOffline({ ...offlineInfo, error: 'Could not check offline storage.' }); }
+  }
+
+  async function saveOffline() {
+    if (!offlineWorker || offlineBusy) return;
+    offlineBusy = true;
+    offlineAction.disabled = true;
+    offlineStatus.textContent = 'Downloading the full itinerary…';
+    try {
+      const result = await workerRequest('save');
+      if (result.error) renderOffline({ ...result, reachable: navigator.onLine });
+      else {
+        renderOffline(result);
+        // The next navigation loads the verified edition as one package.
+        if (selected) {
+          const url = new URL(location.href);
+          url.hash = selected.link.hash;
+          history.replaceState(history.state, '', url);
+        }
+        location.reload();
+      }
+    } catch {
+      renderOffline({ ...offlineInfo, error: 'Download did not finish. Please retry.' });
+    } finally {
+      offlineBusy = false;
+      if (offlineInfo) renderOffline(offlineInfo);
+    }
+  }
+
+  async function initializeOffline() {
+    if (document.querySelector('meta[name="shanghai-editor-revision"]')) {
+      offlineStatus.textContent = 'Offline itinerary · Read-only preview';
+      const link = element('a', 'view-button offline-action', 'Open offline preview');
+      link.href = 'preview/';
+      offlineAction.replaceWith(link);
+      return;
+    }
+    if (!window.isSecureContext || !('serviceWorker' in navigator) || location.protocol === 'file:') {
+      offlineStatus.textContent = 'Offline saving requires a supported browser over HTTPS.';
+      offlineAction.disabled = true;
+      return;
+    }
+    offlineAction.disabled = true;
+    try {
+      const registration = await navigator.serviceWorker.register('service-worker.js');
+      const ready = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Offline setup timed out.')), 20000)),
+      ]);
+      offlineWorker = registration.active ?? ready.active;
+      await refreshOffline();
+    } catch {
+      offlineStatus.textContent = 'Offline setup unavailable. Reopen the site when connected.';
+    }
+    window.addEventListener('online', refreshOffline);
+    window.addEventListener('offline', refreshOffline);
+    window.addEventListener('focus', refreshOffline);
+  }
 
   function dateRange(plan) {
     return `${formatDate.format(calendarDate(plan, 0))} – ${formatDate.format(calendarDate(plan, days.length - 1))}`;
@@ -684,6 +875,7 @@
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
     rows.replaceChildren(...items);
     refreshStampButtons();
+    refreshToday();
     rows.scrollTop = 0;
   }
 
@@ -736,7 +928,11 @@
   root.classList.add('itinerary-ready');
   drawSnowBackground();
   refreshDayRoutes();
-  selectDay(dayWithHash(window.location.hash) ?? rememberedDay());
+  selectDay(dayWithHash(window.location.hash) ?? todayFor() ?? rememberedDay());
+  initializeOffline();
+  setInterval(refreshToday, 15000);
+  window.addEventListener('focus', refreshToday);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshToday(); });
   document.addEventListener('shanghai-editor-mode', () => {
     refreshDayRoutes();
     showCategory(category);
