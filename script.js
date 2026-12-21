@@ -274,6 +274,7 @@
     for (const day of days) {
       const panel = editing ? day.panel : panelFor(day);
       if (editing) day.link.classList.remove('is-today');
+      day.link.classList.toggle('is-disney-day', Boolean(panel.querySelector('.trip-card[data-card-theme="disney"]')));
       day.route.textContent = panel.querySelector('h3').textContent;
       day.link.querySelector('small').textContent = editing
         ? panel.querySelector('time').textContent
