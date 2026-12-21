@@ -501,15 +501,15 @@
         channel.port1.close();
         resolve(event.data);
       };
-      offlineWorker.postMessage({ action }, [channel.port2]);
+      offlineWorker.postMessage({ action, online: navigator.onLine }, [channel.port2]);
     });
   }
 
   function renderOffline(info) {
     offlineInfo = info;
     const saved = info?.saved;
-    const reachable = info?.reachable;
-    const label = saved ? (info.update ? 'Update available' : reachable === false ? 'Using saved copy' : 'Ready offline') : 'Save for offline';
+    const reachable = navigator.onLine === false ? false : info?.reachable;
+    const label = saved ? (reachable === false ? 'Using saved copy' : info.update ? 'Update available' : 'Ready offline') : 'Save for offline';
     offlineBar.classList.toggle('offline-ready', Boolean(saved));
     offlineStatus.textContent = saved
       ? `${label} · Saved ${shanghaiSavedAt.format(new Date(saved.savedAt))} (Shanghai)`
@@ -577,7 +577,10 @@
       offlineStatus.textContent = 'Offline setup unavailable. Reopen the site when connected.';
     }
     window.addEventListener('online', refreshOffline);
-    window.addEventListener('offline', refreshOffline);
+    window.addEventListener('offline', () => {
+      if (offlineInfo && !offlineBusy) renderOffline(offlineInfo);
+      refreshOffline();
+    });
     window.addEventListener('focus', refreshOffline);
   }
 

@@ -20,7 +20,9 @@ async function digest(bytes) {
 }
 
 async function network(name) {
-  const response = await fetch(new URL(name, base), {
+  // Pages hosts may redirect index.html to the canonical directory URL.
+  const url = name === 'index.html' ? base : new URL(name, base);
+  const response = await fetch(url, {
     cache: 'no-store', signal: AbortSignal.timeout(20000),
   });
   if (!response.ok || response.redirected) throw new Error('Could not download ' + name);
@@ -57,8 +59,9 @@ async function savedCopy() {
   }
 }
 
-async function status() {
+async function status(online) {
   const saved = await savedCopy();
+  if (online === false) return { saved, reachable: false, update: false };
   try {
     const manifest = await latestManifest();
     return { saved, reachable: true, update: Boolean(saved && saved.version !== manifest.version) };
@@ -103,7 +106,7 @@ self.addEventListener('message', event => {
   if (!port || !['status', 'save'].includes(event.data?.action)) return;
   const action = event.data.action;
   if (action === 'save' && !download) download = save().finally(() => { download = undefined; });
-  event.waitUntil((action === 'save' ? download : status())
+  event.waitUntil((action === 'save' ? download : status(event.data.online))
     .then(result => port.postMessage(result))
     .catch(async error => port.postMessage({ error: error.message, saved: await savedCopy().catch(() => null) })));
 });
