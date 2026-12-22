@@ -82,6 +82,7 @@
   let option = options.find(plan => plan.code === savedCode) ?? defaultOption;
   let selected;
   let category = 'activities';
+  let selectedSection = window.location.hash === '#essentials' ? 'essentials' : 'itinerary';
   let activeCard;
   let collectedStamps = readPassportProgress();
   let passportStorageNotice = '';
@@ -413,6 +414,153 @@
     return hotels;
   }
 
+  const itineraryLayout = document.querySelector('.itinerary-layout');
+  const sectionNav = viewerOnly(element('nav', 'section-nav'));
+  sectionNav.setAttribute('aria-label', 'Trip sections');
+  const sectionButtons = [
+    button('view-button', 'Itinerary', () => showSection('itinerary')),
+    button('view-button', 'Essentials', () => showSection('essentials')),
+  ];
+  sectionNav.append(...sectionButtons);
+  itineraryLayout.before(sectionNav);
+  const essentials = viewerOnly(element('section', 'essentials-view'));
+  essentials.id = 'essentials';
+  essentials.setAttribute('aria-label', 'Travel essentials');
+  itineraryLayout.after(essentials);
+
+  function callLink(number, label) {
+    const link = element('a', 'view-button essentials-call', label);
+    link.href = 'tel:' + number;
+    return link;
+  }
+
+  function sourceLink(href, label) {
+    const link = element('a', 'essentials-source', label);
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+
+  function essentialsGroup(name, className = '') {
+    const group = element('section', 'essentials-group ' + className);
+    group.append(element('h3', '', name));
+    return group;
+  }
+
+  function renderEssentials() {
+    const contacts = essentialsGroup('Emergency contacts', 'essentials-emergency');
+    const emergencyNumbers = [
+      ['Police', '报警', '110'],
+      ['Ambulance', '急救', '120'],
+      ['Fire and rescue', '火警', '119'],
+    ];
+    const emergencyGrid = element('div', 'essentials-emergency-grid');
+    for (const [name, chinese, number] of emergencyNumbers) {
+      const card = element('div', 'essentials-contact');
+      const label = element('p', '', name);
+      const translation = element('span', 'essentials-translation', chinese);
+      translation.lang = 'zh-Hans';
+      label.append(' · ', translation);
+      const link = callLink(number, number);
+      link.setAttribute('aria-label', `Call ${name} at ${number}`);
+      card.append(label, link);
+      emergencyGrid.append(card);
+    }
+    const publicService = element('div', 'essentials-contact essentials-contact-secondary');
+    publicService.append(element('p', '', 'Shanghai public service helpline · Non-emergency'),
+      callLink('12345', '12345'));
+    contacts.append(emergencyGrid, publicService,
+      sourceLink('https://english.shanghai.gov.cn/en-EmergencyNumbers/20240104/8eec5a3d2b864187af8f383cc6b94ae5.html', 'Official Shanghai hotline directory'));
+
+    const consulate = essentialsGroup('Philippine Consulate General in Shanghai');
+    const consulateAddress = element('div', 'essentials-contact essentials-consulate');
+    const chineseAddress = '上海市长宁区延安西路1160号首信银都大厦301室';
+    const map = element('a');
+    map.href = 'https://uri.amap.com/search?keyword=' + encodeURIComponent(chineseAddress) + '&city=310000&callnative=1';
+    consulateAddress.append(element('p', 'essentials-contact-label', 'Emergency assistance to Filipino nationals'),
+      callLink('+8613917477112', '+86 139 1747 7112'),
+      element('p', 'essentials-contact-label', 'Office enquiries'),
+      callLink('+862162818020', '+86 21 6281 8020'),
+      locationDetails(map, 'Philippine Consulate', {
+        chineseName: '菲律宾驻上海总领事馆',
+        chineseAddress,
+        englishAddress: 'Suite 301, Metrobank Plaza, 1160 West Yan’an Road, Changning, Shanghai',
+      }),
+      sourceLink('https://mais1.cfo.gov.ph/china/', 'Philippine government contact directory'),
+      sourceLink('https://www.philcham.org/philippine-consulate', 'Shanghai consulate contact information'));
+    consulate.append(consulateAddress);
+
+    const hotelGroup = essentialsGroup('Hotel addresses', 'essentials-hotels');
+    const hotels = hotelOptions('essentials');
+    hotels.querySelector('h3').remove();
+    hotelGroup.append(hotels);
+
+    const phrases = essentialsGroup('Useful Chinese phrases', 'essentials-phrases');
+    const phraseGroups = [
+      ['Emergency and help', [
+        ['Please help me.', '请帮帮我。'],
+        ['Please call the police.', '请帮我报警。'],
+        ['Please call an ambulance.', '请帮我叫救护车。'],
+        ['I need to see a doctor.', '我需要看医生。'],
+        ['I lost my passport.', '我的护照丢了。'],
+        ['Please help me contact the Philippine Consulate.', '请帮我联系菲律宾驻上海总领事馆。'],
+      ]],
+      ['Getting around', [
+        ['Please take me to this address.', '请带我去这个地址。'],
+        ['Please stop here.', '请在这里停车。'],
+        ['Where is the metro station?', '请问地铁站在哪里？'],
+        ['Where is the restroom?', '请问洗手间在哪里？'],
+        ['Do you speak English?', '你会说英语吗？'],
+        ['I don’t speak Chinese.', '我不会说中文。'],
+      ]],
+      ['Food and shopping', [
+        ['How much is this?', '这个多少钱？'],
+        ['Can I pay with Alipay?', '可以用支付宝付款吗？'],
+        ['No chilli, please.', '请不要放辣椒。'],
+        ['I have a food allergy.', '我有食物过敏。'],
+        ['The bill, please.', '请结账。'],
+        ['Thank you.', '谢谢。'],
+      ]],
+    ];
+    for (const [label, entries] of phraseGroups) {
+      const group = element('section', 'essentials-phrase-group');
+      group.append(element('h4', '', label));
+      const grid = element('div', 'essentials-phrase-grid');
+      for (const [english, chinese] of entries) {
+        const item = element('div', 'essentials-phrase');
+        const status = element('p', 'view-copy-status');
+        status.setAttribute('role', 'status');
+        item.append(copyField(english, chinese, status), status);
+        grid.append(item);
+      }
+      group.append(grid);
+      phrases.append(group);
+    }
+    essentials.replaceChildren(contacts, hotelGroup, consulate, phrases,
+      element('p', 'essentials-note', 'Emergency contact information should be reconfirmed before the 2027 trip. Calls require phone service.'));
+  }
+
+  function showSection(section, updateLink = true) {
+    selectedSection = section;
+    sectionNav.dataset.activeSection = section;
+    const showingEssentials = section === 'essentials';
+    sectionButtons[0].setAttribute('aria-pressed', String(!showingEssentials));
+    sectionButtons[1].setAttribute('aria-pressed', String(showingEssentials));
+    essentials.hidden = !showingEssentials;
+    if (showingEssentials) {
+      renderEssentials();
+      essentials.scrollTop = 0;
+    }
+    if (updateLink) {
+      const url = new URL(window.location.href);
+      if (showingEssentials) url.hash = 'essentials';
+      else if (url.hash === '#essentials') url.hash = '';
+      if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+      if (getComputedStyle(sectionNav).position === 'sticky') sectionNav.scrollIntoView({ block: 'start' });
+    }
+  }
+
   const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
     const heading = document.querySelector('#itinerary');
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
@@ -447,6 +595,7 @@
   const todayButton = button('view-button today-button', 'Today', () => {
     const day = todayFor();
     if (!day) { refreshToday(); return; }
+    showSection('itinerary');
     clearDayLink();
     activeCard = undefined;
     selectDay(day);
@@ -539,7 +688,7 @@
         // The next navigation loads the verified edition as one package.
         if (selected) {
           const url = new URL(location.href);
-          url.hash = selected.link.hash;
+          url.hash = selectedSection === 'essentials' ? 'essentials' : selected.link.hash;
           history.replaceState(history.state, '', url);
         }
         location.reload();
@@ -934,6 +1083,7 @@
   drawSnowBackground();
   refreshDayRoutes();
   selectDay(dayWithHash(window.location.hash) ?? todayFor() ?? rememberedDay());
+  showSection(selectedSection, false);
   initializeOffline();
   setInterval(refreshToday, 15000);
   window.addEventListener('focus', refreshToday);
@@ -941,5 +1091,6 @@
   document.addEventListener('shanghai-editor-mode', () => {
     refreshDayRoutes();
     showCategory(category);
+    if (!root.classList.contains('shanghai-editor-mode')) showSection(selectedSection, false);
   });
 })();
