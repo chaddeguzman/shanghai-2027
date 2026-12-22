@@ -1,6 +1,18 @@
 'use strict';
 
 (() => {
+  const githubPath = '/shanghai-2027/';
+  if (window.location.hostname === 'chaddeguzman.github.io' &&
+      (window.location.pathname === '/shanghai-2027' || window.location.pathname.startsWith(githubPath))) {
+    const target = new URL('https://doggosman-goes-shanghai.pages.dev/');
+    const suffix = window.location.pathname.slice(githubPath.length);
+    target.pathname = suffix === 'index.html' ? '/' : '/' + suffix;
+    target.search = window.location.search;
+    target.hash = window.location.hash;
+    window.location.replace(target.href);
+    return;
+  }
+
   const root = document.documentElement;
   const days = Array.from(document.querySelectorAll('.day-picker a'), (link, index) => ({
     index,
