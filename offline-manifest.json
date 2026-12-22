@@ -1,11 +1,11 @@
 {
-  "version": "34a12a2708fb4049f2d078c2280a43d10f13d48f3450f41bce2ae08a0ca9d736",
+  "version": "277b4cb5d6a1c71970dc0a413145b50faec431dba0dff19fc9d82170b7158ab1",
   "files": {
     "index.html": "be011b0fede6a1ea9d3ab31f4b47cb13c5661dcd2bb76596ac537ae88e2e9149",
     "favicon.png": "1a6ed9a31e4b1a86d69bba6f6e6418bd36b9b3a83434a2e8d3ff43c3de5031b1",
     "styles.css": "e3f54c1a373ebcea64e2257d0ac6b6add6ada65b970938d6adb85de794caea76",
-    "script.js": "a66ad0dfe195fca1ab9e6c0dfa589d88bc14d7a7477fc7b2860f270f4bf5b7d2",
-    "service-worker.js": "3bc50f65522745983dd9ab4e652242fca67e39f9250341f43a65dca83f32dfd4",
+    "script.js": "3d93c717f081d2a782ce89e52f84dc2d116699a0d99acabb180211d1e37a78e4",
+    "service-worker.js": "b34c4bdf790303e76c18885df885e0a82a4ad838865c4a4f98e69d29cc70b8e0",
     "assets/images/shanghai-skyline.svg": "b047ee970c98a1b03cbe7ed779481574da954386d7939e1e05ffdd95aaf88dfd",
     "assets/images/shanghai-skyline.jpg": "84f78081f4285973b971a9dbe9a9e1a062d4136eb2e178c314593bd48a8f6e25",
     "assets/images/shanghai-christmas-ornaments.jpg": "ec01dbfc48979d29080bdc9745a517883b08495b63916e1b5cb00e771f256e00"

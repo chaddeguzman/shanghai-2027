@@ -1,6 +1,7 @@
 'use strict';
 
 const base = new URL(self.registration.scope);
+const legacyGitHub = base.hostname === 'chaddeguzman.github.io' && base.pathname === '/shanghai-2027/';
 const prefix = 'shanghai-offline:' + base.pathname + ':';
 const metadataCache = prefix + 'metadata';
 const metadataURL = new URL('_offline-copy', base).href;
@@ -12,7 +13,28 @@ const files = [
 let download;
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+function canonicalUrl(url) {
+  const target = new URL('https://doggosman-goes-shanghai.pages.dev/');
+  const suffix = url.pathname.slice(base.pathname.length);
+  target.pathname = suffix === 'index.html' ? '/' : '/' + suffix;
+  target.search = url.search;
+  target.hash = url.hash;
+  return target.href;
+}
+
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  await self.clients.claim();
+  if (legacyGitHub) {
+    // Existing offline copies can still have the previous viewer open when the worker updates.
+    const clients = await self.clients.matchAll({ type: 'window' });
+    await Promise.allSettled(clients
+      .filter(client => {
+        const url = new URL(client.url);
+        return url.origin === base.origin && url.pathname.startsWith(base.pathname);
+      })
+      .map(client => client.navigate(canonicalUrl(new URL(client.url)))));
+  }
+})()));
 
 async function digest(bytes) {
   const hash = await crypto.subtle.digest('SHA-256', bytes);
@@ -115,6 +137,10 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
+  if (legacyGitHub && event.request.mode === 'navigate') {
+    event.respondWith(Promise.resolve(Response.redirect(canonicalUrl(url), 301)));
+    return;
+  }
   const name = url.pathname.slice(base.pathname.length) || 'index.html';
   if (!files.includes(name)) return;
   event.respondWith((async () => {
