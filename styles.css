@@ -694,6 +694,7 @@ main > section { padding: 1.25rem 0; }
   }
   .view-card-disney .view-name { font: 600 clamp(1.15rem, 3vw, 1.6rem)/1.12 var(--display); }
   .view-card-disney .view-time, .view-card-disney .view-card-details strong, .view-card-disney .view-card-details li::marker { color: var(--castle-gold); }
+  .view-card-disney .view-card-details .view-priority-ride { color: var(--featured-star); }
   .view-card-disney .view-card-details {
     border-color: var(--castle-border);
     background: #24213e;
