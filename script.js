@@ -1079,8 +1079,11 @@
           item.append(element('strong', '', content.slice(0, labelEnd)), ' · ');
           const description = content.slice(labelEnd + 3);
           const priority = /^(Priority: [^.]+)(.*)$/.exec(description);
-          if (priority) item.append(element('strong', 'view-priority-ride', priority[1]), priority[2]);
-          else item.append(description);
+          if (priority) item.append(element('strong', 'view-priority-ride', priority[1]));
+          const remaining = priority ? priority[2] : description;
+          const parts = remaining.split(/\*\*([^*]+)\*\*/g);
+          item.append(...parts.map((part, index) =>
+            index % 2 ? element('strong', 'view-standard-ride', part) : part));
         }
         list.append(item);
       }
