@@ -335,7 +335,7 @@
     return row;
   }
 
-  function locationDetails(link, name, { chineseName, chineseAddress, englishAddress }) {
+  function locationDetails(link, name, { chineseName, chineseAddress, englishAddress }, routeMap) {
     const stop = element('div', 'view-stop');
     const status = element('p', 'view-copy-status');
     status.setAttribute('role', 'status');
@@ -343,14 +343,28 @@
     english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(englishAddress));
     const map = mapButton(link.cloneNode(false), element('span', 'sr-only', ` for ${name}`));
     stop.append(copyField('Chinese name', chineseName, status),
-      copyField('Chinese address', chineseAddress, status), english, map, status);
+      copyField('Chinese address', chineseAddress, status), english);
+    const actions = element('div', routeMap ? 'view-route-actions' : '');
+    if (routeMap) {
+      actions.append(map, button('view-button view-map-link', 'View route map', () => {
+        const image = element('img', 'view-route-image');
+        image.src = routeMap;
+        image.alt = 'Shanghai Disneyland map showing the suggested 15-stop ride circuit from Zootopia to the fireworks.';
+        openDetails('Shanghai Disneyland route map', image);
+      }));
+      stop.append(actions);
+    } else {
+      stop.append(map);
+    }
+    stop.append(status);
     return stop;
   }
 
-  function activityStops(stops) {
+  function activityStops(stops, routeMap) {
     const navigation = element('div', 'view-stops');
-    for (const link of stops) {
-      const stop = locationDetails(link, link.textContent, link.dataset);
+    for (const [index, link] of [...stops].entries()) {
+      const stop = locationDetails(link, link.textContent, link.dataset,
+        index === stops.length - 1 ? routeMap : undefined);
       if (stops.length > 1) stop.prepend(element('h4', '', link.textContent));
       navigation.append(stop);
     }
@@ -999,7 +1013,7 @@
       if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Possible pickup points' : undefined));
       if (stops || (!hasHotels && !mapLinks.length)) {
         const links = stops?.querySelectorAll('a') ?? [];
-        const navigation = activityStops(links);
+        const navigation = activityStops(links, card.dataset.routeMap);
         if (hasPickupOptions) {
           const title = links.length === 1 ? `Destination · ${links[0].textContent}` : 'Destination';
           navigation.prepend(element('h3', '', title));

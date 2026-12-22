@@ -617,6 +617,8 @@ main > section { padding: 1.25rem 0; }
   .view-card-details .view-note-block + .view-note-block { margin-block-start: .55rem; }
   .view-card-details li + li { margin-block-start: .25rem; }
   .view-map-link { display: inline-block; margin-top: .55rem; text-decoration: none; }
+  .view-route-actions { display: flex; flex-wrap: wrap; gap: 0 .4rem; }
+  .view-route-image { display: block; width: 100%; height: auto; margin-block: .65rem; }
   .view-stops { margin-block-start: .85rem; }
   .view-stop, .view-stop-pending { border-block-start: 1px solid var(--line); padding-block-start: .7rem; }
   .view-stop + .view-stop { margin-block-start: .75rem; }
