@@ -19,11 +19,10 @@
     link,
     panel: document.getElementById(link.hash.slice(1)),
   }));
-  // The editable source follows Option C. Other options reuse its whole days.
+  // The editable source follows Option A. Option B swaps Disneyland and Jing’an.
   const options = [
-    { code: 'A', start: 24, order: [1, 5, 2, 3, 7, 4, 6, 8] },
-    { code: 'B', start: 25, order: [1, 2, 3, 7, 4, 5, 6, 8] },
-    { code: 'C', start: 26, order: [1, 2, 3, 4, 5, 6, 7, 8] },
+    { code: 'A', order: [1, 2, 3, 4, 5, 6, 7, 8] },
+    { code: 'B', order: [1, 3, 2, 4, 5, 6, 7, 8] },
   ];
   const passportKey = 'shanghai-2027.passport.v1';
   const airportTarget = { name: 'Pudong Airport terminal area', latitude: 31.15243, longitude: 121.80177, radius: 1300 }; // https://mapcarta.com/W230069192
@@ -80,15 +79,10 @@
     timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', year: 'numeric',
     hour: 'numeric', minute: '2-digit',
   });
-  const alternateTravel = {
-    outbound: ['Flight time TBD', 'Outbound flight · MNL → PVG', '• Confirm the flight number, times and baggage allowance.\n• Allow time for bags and hotel transfer.'],
-    checkout: ['Before airport transfer', 'Check out of the hotel', 'Pack and check out before the airport transfer. Set a time once the return flight is chosen.'],
-    transfer: ['Based on flight time', 'Transfer to Shanghai Pudong Airport (PVG)', '• Schedule the transfer around the return flight.\n• Confirm the terminal and airline check-in cutoff.'],
-    return: ['Flight time TBD', 'Return flight · PVG → MNL', 'Confirm the flight number, times and baggage allowance.'],
-  };
-  const defaultOption = options[2];
-  const optionStorageKey = 'shanghai-2027.date-option';
-  const dayStorageKey = code => `shanghai-2027.selected-day.${code}`;
+  const defaultOption = options[0];
+  // These options represent Disneyland dates within the confirmed trip. Old date-range choices do not apply.
+  const optionStorageKey = 'shanghai-2027.itinerary-option.v2';
+  const dayStorageKey = code => `shanghai-2027.selected-day.v2.${code}`;
   const savedCode = readPreference(optionStorageKey);
   const lastDays = new Map(options.map(plan => [plan.code, readPreference(dayStorageKey(plan.code))]));
   let option = options.find(plan => plan.code === savedCode) ?? defaultOption;
@@ -138,7 +132,7 @@
     if (stamp.pending || !stamp.targets.length) return stamp.pending || 'Location to be decided.';
     if (stamp.day) {
       const index = stamp.day === 'first' ? 0 : days.length - 1;
-      const planned = calendarDate(option, index);
+      const planned = calendarDate(index);
       if (shanghaiNow().date !== planned.getTime()) return `Available on ${formatDay.format(planned)} (Shanghai time).`;
     }
     return '';
@@ -241,8 +235,8 @@
     window.addEventListener('resize', draw);
   }
 
-  function calendarDate(plan, index) {
-    return new Date(Date.UTC(2027, 10, plan.start + index));
+  function calendarDate(index) {
+    return new Date(Date.UTC(2027, 10, 30 + index));
   }
 
   function shanghaiNow(now = new Date()) {
@@ -255,7 +249,7 @@
   }
 
   function todayFor(now = shanghaiNow()) {
-    return days.find(day => calendarDate(option, day.index).getTime() === now.date);
+    return days.find(day => calendarDate(day.index).getTime() === now.date);
   }
 
   function scheduledMinute(time) {
@@ -271,8 +265,7 @@
   function nextScheduled(day, now) {
     const cards = panelFor(day).querySelectorAll('.card-column:not(.food-column) .trip-card');
     return [...cards].map(card => {
-      const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
-      const [time, name] = override ?? [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
+      const [time, name] = [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
       return { card, time, name, minute: scheduledMinute(time) };
     }).filter(item => item.minute !== null && item.minute >= now.minute)
       .sort((a, b) => a.minute - b.minute)[0];
@@ -291,7 +284,7 @@
       day.route.textContent = panel.querySelector('h3').textContent;
       day.link.querySelector('small').textContent = editing
         ? panel.querySelector('time').textContent
-        : formatDay.format(calendarDate(option, day.index));
+        : formatDay.format(calendarDate(day.index));
     }
   }
 
@@ -589,14 +582,14 @@
 
   const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
     const heading = document.querySelector('#itinerary');
-    openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange(option)}, 2027`),
+    openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange()}, 2027`),
       heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotelOptions('trip-info'));
   }));
   const heroActions = viewerOnly(element('div', 'hero-actions'));
   heroActions.append(tripInfo, button('view-button passport-button', 'Passport', () => showPassport()));
   const optionPicker = viewerOnly(element('div', 'trip-options'));
   optionPicker.setAttribute('role', 'group');
-  optionPicker.setAttribute('aria-label', 'Provisional trip dates');
+  optionPicker.setAttribute('aria-label', 'Disneyland visit date');
   const optionButtons = options.map(plan => {
     const control = button('view-button', '', () => {
       option = plan;
@@ -612,7 +605,8 @@
     control.setAttribute('aria-pressed', String(plan === option));
     const label = element('span', '', `Option ${plan.code}`);
     if (plan === defaultOption) label.append(element('span', 'trip-option-recommendation', ' · Recommended'));
-    control.append(label, element('small', '', dateRange(plan)));
+    const disneyDate = calendarDate(plan.order.indexOf(2));
+    control.append(label, element('small', '', `Disneyland · ${formatDay.format(disneyDate)}`));
     return control;
   });
   optionPicker.append(...optionButtons);
@@ -641,20 +635,20 @@
     if (root.classList.contains('shanghai-editor-mode')) return;
     const now = shanghaiNow();
     const today = todayFor(now);
-    if (selected) date.textContent = formatDay.format(calendarDate(option, selected.index));
+    if (selected) date.textContent = formatDay.format(calendarDate(selected.index));
     for (const day of days) {
       day.link.classList.toggle('is-today', day === today);
       const label = day.link.querySelector('small');
-      label.textContent = formatDay.format(calendarDate(option, day.index)) + (day === today ? ' · Today' : '');
+      label.textContent = formatDay.format(calendarDate(day.index)) + (day === today ? ' · Today' : '');
     }
     todayButton.hidden = !today;
     todayButton.textContent = today ? `Today · Day ${today.index + 1}` : 'Today';
-    const remaining = Math.round((calendarDate(option, 0).getTime() - now.date) / 86400000);
+    const remaining = Math.round((calendarDate(0).getTime() - now.date) / 86400000);
     todayText.textContent = today ? `${now.label} Shanghai` : remaining > 0
       ? `${remaining} ${remaining === 1 ? 'day' : 'days'} until departure` : 'Trip complete';
     nextPanel.hidden = selected !== today || !today;
     if (!today || selected !== today) return;
-    date.textContent = `Today · ${formatDay.format(calendarDate(option, today.index))} · ${now.label} Shanghai`;
+    date.textContent = `Today · ${formatDay.format(calendarDate(today.index))} · ${now.label} Shanghai`;
     const next = nextScheduled(today, now);
     if (next) {
       const minutes = next.minute - now.minute;
@@ -760,8 +754,8 @@
     window.addEventListener('focus', refreshOffline);
   }
 
-  function dateRange(plan) {
-    return `${formatDate.format(calendarDate(plan, 0))} – ${formatDate.format(calendarDate(plan, days.length - 1))}`;
+  function dateRange() {
+    return `${formatDate.format(calendarDate(0))} – ${formatDate.format(calendarDate(days.length - 1))}`;
   }
 
   function openDetails(heading, ...content) {
@@ -979,7 +973,7 @@
     category = key;
     const source = panelFor(selected);
     header.classList.toggle('is-disney-day', selected.link.classList.contains('is-disney-day'));
-    date.textContent = formatDay.format(calendarDate(option, selected.index));
+    date.textContent = formatDay.format(calendarDate(selected.index));
     title.textContent = source.querySelector('h3').textContent;
     highlight.textContent = source.querySelector('.day-anchor')?.textContent ?? '';
     highlight.hidden = !highlight.textContent;
@@ -993,12 +987,11 @@
       const status = cardStatus(card);
       if (card.dataset.cardTheme === 'disney') item.classList.add('view-card-disney');
       const alwaysExpanded = card.hasAttribute('data-always-expanded');
-      const override = option === defaultOption ? undefined : alternateTravel[card.dataset.optionC];
-      const [time, name] = override ?? [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
+      const [time, name] = [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
       const panel = element('div', 'view-card-details');
       panel.id = `view-card-details-${index + 1}`;
       panel.hidden = !alwaysExpanded && card !== activeCard;
-      const note = override ? element('p', '', override[2]) : card.querySelector('p:not(.card-meta)').cloneNode(true);
+      const note = card.querySelector('p:not(.card-meta)').cloneNode(true);
       const mapLinks = [];
       for (const link of note.querySelectorAll('a')) {
         if (!/(^|\.)amap\.com$/i.test(link.hostname)) continue;
