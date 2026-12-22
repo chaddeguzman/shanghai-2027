@@ -1075,7 +1075,13 @@
         const content = line.replace(marker, '');
         const labelEnd = ordered ? content.indexOf(' · ') : -1;
         if (labelEnd < 0) item.textContent = content;
-        else item.append(element('strong', '', content.slice(0, labelEnd)), ' · ', content.slice(labelEnd + 3));
+        else {
+          item.append(element('strong', '', content.slice(0, labelEnd)), ' · ');
+          const description = content.slice(labelEnd + 3);
+          const priority = /^(Priority: [^.]+)(.*)$/.exec(description);
+          if (priority) item.append(element('strong', 'view-priority-ride', priority[1]), priority[2]);
+          else item.append(description);
+        }
         list.append(item);
       }
       return list;
