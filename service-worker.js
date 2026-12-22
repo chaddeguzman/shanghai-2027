@@ -5,11 +5,12 @@ const legacyGitHub = base.hostname === 'chaddeguzman.github.io' && base.pathname
 const prefix = 'shanghai-offline:' + base.pathname + ':';
 const metadataCache = prefix + 'metadata';
 const metadataURL = new URL('_offline-copy', base).href;
-const files = [
+const previousFiles = [
   'index.html', 'styles.css', 'script.js', 'service-worker.js', 'favicon.png',
   'assets/images/shanghai-skyline.svg', 'assets/images/shanghai-skyline.jpg',
   'assets/images/shanghai-christmas-ornaments.jpg',
 ];
+const files = [...previousFiles, 'assets/images/disneyland-route-map.png'];
 let download;
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
@@ -74,7 +75,11 @@ async function savedCopy() {
         !/^[0-9a-f]{64}$/.test(record.version) || !Number.isFinite(Date.parse(record.savedAt)) ||
         !await caches.has(record.cacheName)) return null;
     const cache = await caches.open(record.cacheName);
-    if (!(await Promise.all(files.map(name => cache.match(new URL(name, base))))).every(Boolean)) return null;
+    // Earlier saved editions do not have the route map. Keep them available until refreshed.
+    const savedFiles = record.files ?? previousFiles;
+    if (!Array.isArray(savedFiles) ||
+        ![previousFiles, files].some(edition => edition.length === savedFiles.length && edition.every(name => savedFiles.includes(name))) ||
+        !(await Promise.all(savedFiles.map(name => cache.match(new URL(name, base))))).every(Boolean)) return null;
     return record;
   } catch {
     return null;
@@ -107,7 +112,7 @@ async function save() {
       if (await digest(bytes) !== manifest.files[name]) throw new Error('The itinerary changed during download. Please retry.');
       await cache.put(new URL(name, base), copy);
     }
-    const record = { cacheName, version: manifest.version, savedAt: new Date().toISOString() };
+    const record = { cacheName, version: manifest.version, savedAt: new Date().toISOString(), files };
     const metadata = await caches.open(metadataCache);
     await metadata.put(metadataURL, new Response(JSON.stringify(record)));
     // Preserve the last complete edition while retiring older packages.

@@ -1,13 +1,14 @@
 {
-  "version": "cb4dd16d1dd2933ba3a2bc01feac61f3c9c582104602c0d2359513d47f25aba8",
+  "version": "27445e8170c88c3b01f20150e75e42cf114184647c3921706424cbfdf248d7d0",
   "files": {
-    "index.html": "4613cc52b4c238e9c8087eda51bdf97eb79ba6bb76afcaca23992fc96860d09e",
+    "index.html": "fc7ff872ea9d4aecd99692d40393c3bdba58e7131740a0b215b72892bee0ac35",
     "favicon.png": "1a6ed9a31e4b1a86d69bba6f6e6418bd36b9b3a83434a2e8d3ff43c3de5031b1",
-    "styles.css": "e3f54c1a373ebcea64e2257d0ac6b6add6ada65b970938d6adb85de794caea76",
-    "script.js": "3d93c717f081d2a782ce89e52f84dc2d116699a0d99acabb180211d1e37a78e4",
-    "service-worker.js": "b34c4bdf790303e76c18885df885e0a82a4ad838865c4a4f98e69d29cc70b8e0",
+    "styles.css": "7636bbcb2e7839b023866aa976d71911e05d9e856e52300c93e92e413dc42e0c",
+    "script.js": "d6c87e8e3ca4b67a3fe27b61cef09990596ab782d3b12ae79bb46ffcdd897eb2",
+    "service-worker.js": "4bd595131085736ae1b7f6a17e8b12cca7488d29b9bb9dd43d3745f0dc46b86a",
     "assets/images/shanghai-skyline.svg": "b047ee970c98a1b03cbe7ed779481574da954386d7939e1e05ffdd95aaf88dfd",
     "assets/images/shanghai-skyline.jpg": "84f78081f4285973b971a9dbe9a9e1a062d4136eb2e178c314593bd48a8f6e25",
-    "assets/images/shanghai-christmas-ornaments.jpg": "ec01dbfc48979d29080bdc9745a517883b08495b63916e1b5cb00e771f256e00"
+    "assets/images/shanghai-christmas-ornaments.jpg": "ec01dbfc48979d29080bdc9745a517883b08495b63916e1b5cb00e771f256e00",
+    "assets/images/disneyland-route-map.png": "3ddbc9b1dfe3ca1e974038368f0b14d0edb97c396f246773aa8445214721c137"
   }
 }
