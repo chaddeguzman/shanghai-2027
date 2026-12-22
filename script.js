@@ -426,8 +426,14 @@
         chineseAddress: location.querySelector('.hotel-address').textContent,
         englishAddress: location.querySelector('.hotel-address-en').textContent,
       }));
-      hotelHeading.replaceChildren(cardDisclosure(list, panel, element('span', 'view-name', name)));
-      card.classList.remove('trip-card');
+      const status = cardStatus(card);
+      const label = element('span', 'view-name', name);
+      label.append(' ', element('span', 'view-card-status', status === 'highlight' ? 'Selected hotel' : 'Backup'));
+      const control = cardDisclosure(list, panel, label);
+      control.dataset.cardStatus = status;
+      if (status === 'highlight') control.classList.add('view-row-featured');
+      hotelHeading.replaceChildren(control);
+      card.classList.remove('trip-card', 'trip-card-featured');
       location.replaceWith(panel);
     }
     return hotels;
@@ -1003,7 +1009,7 @@
       const stops = card.querySelector('.activity-stops');
       const hasHotels = card.hasAttribute('data-hotel-options');
       const hasPickupOptions = card.dataset.hotelOptions === 'pickup';
-      if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Possible pickup points' : undefined));
+      if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Hotel pickup & backup' : undefined));
       if (stops || (!hasHotels && !mapLinks.length)) {
         const links = stops?.querySelectorAll('a') ?? [];
         const navigation = activityStops(links, card.dataset.routeMap);
