@@ -369,15 +369,33 @@
     '嘉善路站5号口': { line: 9, poi: 'BT10016896' },
   };
 
-  function metroMapDetails(name = '') {
+  const metroNoteName = /\(([\p{Script=Han}\d·]+站(?:\d+号口)?(?: \| Lines? (?:1[0-8]|[1-9])(?: \/ (?:1[0-8]|[1-9]))*)?)\)/u;
+
+  function metroNoteDetails(token) {
+    const [name, route] = token.split(' | ');
+    return { name, lines: route?.match(/\d+/g).map(Number) };
+  }
+
+  function metroRoutes(text) {
+    const routes = new Map();
+    const tokens = text.split(metroNoteName).filter((_, index) => index % 2);
+    for (const token of tokens) {
+      const { name, lines } = metroNoteDetails(token);
+      if (lines) routes.set(name, [...new Set([...(routes.get(name) ?? []), ...lines])]);
+    }
+    return routes;
+  }
+
+  function metroMapDetails(name = '', routeLines) {
     const exit = metroExits[name];
-    const lines = metroStationLines[name.replace(/站地铁站$/, '站')];
+    const stationLines = metroStationLines[name.replace(/站地铁站$/, '站')];
     const exitNumber = name.match(/(\d+)号口$/)?.[1];
     if (exit) return { label: `Line ${exit.line} Exit ${exitNumber}`, lines: [exit.line] };
+    const lines = routeLines ?? (stationLines?.length === 1 ? stationLines : undefined);
     if (lines) return { label: `${lines.length === 1 ? 'Line' : 'Lines'} ${lines.join(' / ')}`, lines };
   }
 
-  function metroMapButton(name) {
+  function metroMapButton(name, metro) {
     const exit = metroExits[name];
     const link = element('a', '');
     if (exit?.poi) {
@@ -390,7 +408,7 @@
       link.href = url.href;
     }
     link.title = `Open ${name} in AMap`;
-    return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metroMapDetails(name));
+    return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metro);
   }
 
   function copyControl(label, text, status, metro) {
@@ -433,13 +451,13 @@
     return row;
   }
 
-  function locationDetails(link, name, { chineseName, chineseAddress, englishAddress }, routeMap) {
+  function locationDetails(link, name, { chineseName, chineseAddress, englishAddress }, routeMap, routeLines) {
     const stop = element('div', 'view-stop');
     const status = element('p', 'view-copy-status');
     status.setAttribute('role', 'status');
     const english = element('p', 'view-stop-field');
     english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(englishAddress));
-    const metro = metroMapDetails(chineseName);
+    const metro = metroMapDetails(chineseName, routeLines);
     const destination = element('span', 'sr-only', `${metro ? ' · Open in AMap' : ''} for ${name}`);
     const map = mapButton(link.cloneNode(false), destination, metro);
     stop.append(copyField('Chinese name', chineseName, status, metro),
@@ -460,11 +478,13 @@
     return stop;
   }
 
-  function activityStops(stops, routeMap) {
+  function activityStops(stops, routeMap, noteText) {
     const navigation = element('div', 'view-stops');
+    const routes = metroRoutes(noteText);
     for (const [index, link] of [...stops].entries()) {
+      const station = link.dataset.chineseName?.replace(/站地铁站$/, '站');
       const stop = locationDetails(link, link.textContent, link.dataset,
-        index === stops.length - 1 ? routeMap : undefined);
+        index === stops.length - 1 ? routeMap : undefined, routes.get(station));
       if (stops.length > 1) stop.prepend(element('h4', '', link.textContent));
       navigation.append(stop);
     }
@@ -1119,7 +1139,7 @@
       if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Starting hotel & backup' : undefined));
       if (stops || (!hasHotels && !mapLinks.length)) {
         const links = stops?.querySelectorAll('a') ?? [];
-        const navigation = activityStops(links, card.dataset.routeMap);
+        const navigation = activityStops(links, card.dataset.routeMap, note.textContent);
         if (hasPickupOptions) {
           const title = links.length === 1 ? `Destination · ${links[0].textContent}` : 'Destination';
           navigation.prepend(element('h3', '', title));
@@ -1169,28 +1189,30 @@
     if (note.childElementCount) return [note];
     const bullet = /^•\s+/;
     const numbered = /^(\d+)\.\s+/;
-    // Chinese Metro names in parentheses are searchable station or exit names.
-    const metroName = /\(([\p{Script=Han}\d·]+站(?:\d+号口)?)\)/u;
+    // A station note can specify the planned lines after a pipe, e.g. (南京东路站 | Line 10).
     const metroLine = /(\bLine\s+(?:1[0-8]|[1-9])\b)/i;
     const lineText = text => text.split(metroLine).map((part, index) =>
       index % 2 ? metroLineBadge(part.match(/\d+/)[0], part) : part);
     return note.textContent.trim().split(/\n[ \t]*\n/).flatMap(block => {
       const status = element('p', 'view-copy-status');
       status.setAttribute('role', 'status');
-      const names = block.split(metroName).filter((_, index) => index % 2);
+      const names = block.split(metroNoteName).filter((_, index) => index % 2)
+        .map(token => metroNoteDetails(token).name);
       const stationsWithExits = new Set(names.filter(name => name.endsWith('号口'))
         .map(name => name.replace(/\d+号口$/, '')));
       const linked = new Set();
-      const routeText = text => text.split(metroName).flatMap((part, index) => {
+      const routeText = text => text.split(metroNoteName).flatMap((part, index) => {
         if (!(index % 2)) return lineText(part);
-        const isExit = part.endsWith('号口');
-        const control = copyControl(isExit ? 'Metro exit' : 'Metro station', part, status, metroMapDetails(part));
-        if (linked.has(part) || (!isExit && stationsWithExits.has(part))) return [control];
+        const { name, lines } = metroNoteDetails(part);
+        const isExit = name.endsWith('号口');
+        const metro = metroMapDetails(name, lines);
+        const control = copyControl(isExit ? 'Metro exit' : 'Metro station', name, status, metro);
+        if (linked.has(part) || (!isExit && stationsWithExits.has(name))) return [control];
         linked.add(part);
-        return [control, ' ', metroMapButton(part)];
+        return [control, ' ', metroMapButton(name, metro)];
       });
       const withStatus = content => {
-        if (!metroName.test(block)) return [content];
+        if (!metroNoteName.test(block)) return [content];
         const group = element('div', 'view-note-block');
         group.append(content, status);
         return [group];
