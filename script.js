@@ -809,7 +809,7 @@
   optionPicker.append(...optionButtons);
   const travelTools = viewerOnly(element('div', 'travel-tools'));
   const todayBar = element('div', 'today-bar');
-  const todayButton = button('view-button today-button', 'Today', () => {
+  const todayButton = navigationButton('view-button today-button', 'Today', 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M9 15l2 2 4-4', () => {
     const day = todayFor();
     if (!day) { refreshToday(); return; }
     showSection('itinerary');
@@ -823,7 +823,7 @@
   const offlineBar = element('div', 'offline-bar');
   const offlineStatus = element('span', 'offline-status', 'Offline itinerary');
   offlineStatus.setAttribute('role', 'status');
-  const offlineAction = button('view-button offline-action', 'Save for offline', saveOffline);
+  const offlineAction = navigationButton('view-button offline-action', 'Save for offline', 'M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5', saveOffline);
   offlineBar.append(offlineStatus, offlineAction);
   travelTools.append(todayBar, offlineBar);
   document.querySelector('.hero').append(heroActions, optionPicker, travelTools);
@@ -839,7 +839,7 @@
       label.textContent = formatDay.format(calendarDate(day.index)) + (day === today ? ' · Today' : '');
     }
     todayButton.hidden = !today;
-    todayButton.textContent = today ? `Today · Day ${today.index + 1}` : 'Today';
+    todayButton.firstChild.textContent = today ? `Today · Day ${today.index + 1}` : 'Today';
     const remaining = Math.round((calendarDate(0).getTime() - now.date) / 86400000);
     todayText.textContent = today ? `${now.label} Shanghai` : remaining > 0
       ? `${remaining} ${remaining === 1 ? 'day' : 'days'} until departure` : 'Trip complete';
@@ -882,7 +882,7 @@
       ? `${label} · Saved ${shanghaiSavedAt.format(new Date(saved.savedAt))} (Shanghai)`
       : reachable === false ? 'Offline copy unavailable · Connect to download' : 'Offline itinerary';
     if (info?.error) offlineStatus.textContent += ` · ${info.error}`;
-    offlineAction.textContent = info?.error ? 'Retry' : saved ? 'Update offline copy' : 'Save for offline';
+    offlineAction.firstChild.textContent = info?.error ? 'Retry' : saved ? 'Update offline copy' : 'Save for offline';
     offlineAction.disabled = offlineBusy || reachable === false;
   }
 
@@ -921,8 +921,9 @@
   async function initializeOffline() {
     if (document.querySelector('meta[name="shanghai-editor-revision"]')) {
       offlineStatus.textContent = 'Offline itinerary · Read-only preview';
-      const link = element('a', 'view-button offline-action', 'Open offline preview');
+      const link = element('a', 'view-button offline-action view-main-nav-button', 'Open offline preview');
       link.href = 'preview/';
+      link.append(offlineAction.querySelector('svg'));
       offlineAction.replaceWith(link);
       return;
     }
