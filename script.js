@@ -321,6 +321,9 @@
         }
         link.replaceChildren(...labels, destination);
       }
+      const icon = element('span', 'metro-navigation-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      link.insertBefore(icon, destination);
     }
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
