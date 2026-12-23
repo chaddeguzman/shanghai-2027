@@ -430,13 +430,31 @@
     return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metro);
   }
 
-  function copyControl(label, text, status, metro) {
+  const copyToast = viewerOnly(element('div', 'view-copy-toast'));
+  copyToast.setAttribute('role', 'status');
+  copyToast.setAttribute('aria-atomic', 'true');
+  document.body.append(copyToast);
+  let copyToastTimer;
+
+  function showCopyToast(message, source, duration = 1800) {
+    const host = source.closest('dialog[open]') ?? document.body;
+    if (copyToast.parentElement !== host) host.append(copyToast);
+    clearTimeout(copyToastTimer);
+    copyToast.textContent = message;
+    copyToast.classList.add('is-visible');
+    copyToastTimer = setTimeout(() => {
+      copyToast.classList.remove('is-visible');
+      copyToast.textContent = '';
+    }, duration);
+  }
+
+  function copyControl(label, text, metro) {
     const value = element('span', '', text);
     value.lang = 'zh-Hans';
     const control = button('view-copy-field', '', async () => {
       try {
         await navigator.clipboard.writeText(text);
-        status.textContent = `${label} copied.`;
+        showCopyToast('Copied to clipboard', control);
       } catch {
         const selection = window.getSelection();
         if (selection) {
@@ -445,7 +463,7 @@
           selection.removeAllRanges();
           selection.addRange(range);
         }
-        status.textContent = 'Copy unavailable. Select and copy the text manually.';
+        showCopyToast('Copy unavailable. Select and copy the text manually.', control, 3500);
       }
     });
     control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
@@ -465,9 +483,9 @@
     return control;
   }
 
-  function copyField(label, text, status, metro) {
+  function copyField(label, text, metro) {
     const row = element('div', 'view-stop-field');
-    row.append(element('span', 'view-stop-label', label), copyControl(label, text, status, metro));
+    row.append(element('span', 'view-stop-label', label), copyControl(label, text, metro));
     return row;
   }
 
@@ -477,13 +495,11 @@
     const destination = element('span', 'sr-only', `${metro ? ' · Open in AMap' : ''} for ${name}`);
     const map = mapButton(link.cloneNode(false), destination, metro);
     const isMetroExit = /站\d+号口$/.test(chineseName ?? '');
-    const status = isMetroExit ? undefined : element('p', 'view-copy-status');
-    if (status) {
-      status.setAttribute('role', 'status');
+    if (!isMetroExit) {
       const english = element('p', 'view-stop-field');
       english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(englishAddress));
-      stop.append(copyField('Chinese name', chineseName, status, metro),
-        copyField('Chinese address', chineseAddress, status), english);
+      stop.append(copyField('Chinese name', chineseName, metro),
+        copyField('Chinese address', chineseAddress), english);
     }
     const actions = element('div', routeMap ? 'view-route-actions' : '');
     if (routeMap) {
@@ -497,7 +513,6 @@
     } else {
       stop.append(map);
     }
-    if (status) stop.append(status);
     return stop;
   }
 
@@ -705,9 +720,7 @@
       const grid = element('div', 'essentials-phrase-grid');
       for (const [english, chinese] of entries) {
         const item = element('div', 'essentials-phrase');
-        const status = element('p', 'view-copy-status');
-        status.setAttribute('role', 'status');
-        item.append(copyField(english, chinese, status), status);
+        item.append(copyField(english, chinese));
         grid.append(item);
       }
       group.append(grid);
@@ -1218,9 +1231,7 @@
     const metroLine = /(\bLine\s+(?:1[0-8]|[1-9])\b)/i;
     const lineText = text => text.split(metroLine).map((part, index) =>
       index % 2 ? metroLineBadge(part.match(/\d+/)[0], part) : part);
-    return note.textContent.trim().split(/\n[ \t]*\n/).flatMap(block => {
-      const status = element('p', 'view-copy-status');
-      status.setAttribute('role', 'status');
+    return note.textContent.trim().split(/\n[ \t]*\n/).map(block => {
       const routes = metroRoutes(block);
       const names = block.split(metroNoteName).filter((_, index) => index % 2)
         .map(token => metroNoteDetails(token).name);
@@ -1233,24 +1244,18 @@
         const isExit = name.endsWith('号口');
         const metro = metroMapDetails(name, lines ?? metroRouteLines(routes, name));
         if (isExit) return [metroMapButton(name, metro)];
-        const control = copyControl('Metro station', name, status, metro);
+        const control = copyControl('Metro station', name, metro);
         if (linked.has(part) || stationsWithExits.has(name)) return [control];
         linked.add(part);
         return [control, ' ', metroMapButton(name, metro)];
       });
-      const withStatus = content => {
-        if (names.every(name => name.endsWith('号口'))) return [content];
-        const group = element('div', 'view-note-block');
-        group.append(content, status);
-        return [group];
-      };
       const lines = block.split('\n');
       const ordered = lines.every(line => numbered.test(line));
       const marker = ordered ? numbered : bullet;
       if (!lines.every(line => marker.test(line))) {
         const paragraph = element('p', 'view-note-block');
         paragraph.append(...routeText(block));
-        return withStatus(paragraph);
+        return paragraph;
       }
       const list = element(ordered ? 'ol' : 'ul', 'view-note-block');
       if (ordered) list.start = Number(lines[0].match(numbered)[1]);
@@ -1273,7 +1278,7 @@
         }
         list.append(item);
       }
-      return withStatus(list);
+      return list;
     });
   }
 
