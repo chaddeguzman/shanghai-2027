@@ -742,6 +742,8 @@ main > section { padding: 1.25rem 0; }
   .view-note-block .metro-map-link { margin-top: .15rem; }
   .view-map-link.metro-map-link[data-metro-line],
   .view-map-link.metro-map-link[data-metro-line]:hover,
+  .view-copy-field.metro-copy-field[data-metro-line],
+  .view-copy-field.metro-copy-field[data-metro-line]:is(:hover, :focus-visible),
   .metro-line-badge {
     background: var(--metro-color);
     color: var(--metro-ink, #111);
@@ -749,6 +751,18 @@ main > section { padding: 1.25rem 0; }
   }
   .view-map-link.metro-map-link[data-metro-line]:hover {
     box-shadow: 0 0 0 1px var(--metro-color);
+  }
+  .view-copy-field.metro-copy-field {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+    vertical-align: middle;
+  }
+  .metro-copy-lines {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .15rem;
   }
   .metro-line-badge {
     display: inline-block;

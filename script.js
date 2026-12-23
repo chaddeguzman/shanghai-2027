@@ -393,7 +393,7 @@
     return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metroMapDetails(name));
   }
 
-  function copyControl(label, text, status) {
+  function copyControl(label, text, status, metro) {
     const value = element('span', '', text);
     value.lang = 'zh-Hans';
     const control = button('view-copy-field', '', async () => {
@@ -413,12 +413,23 @@
     });
     control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
     control.append(value);
+    if (metro) {
+      control.classList.add('metro-copy-field');
+      if (metro.lines.length === 1) {
+        control.dataset.metroLine = metro.lines[0];
+      } else {
+        const lines = element('span', 'metro-copy-lines');
+        lines.setAttribute('aria-hidden', 'true');
+        lines.append(...metro.lines.map(line => metroLineBadge(line)));
+        control.append(lines);
+      }
+    }
     return control;
   }
 
-  function copyField(label, text, status) {
+  function copyField(label, text, status, metro) {
     const row = element('div', 'view-stop-field');
-    row.append(element('span', 'view-stop-label', label), copyControl(label, text, status));
+    row.append(element('span', 'view-stop-label', label), copyControl(label, text, status, metro));
     return row;
   }
 
@@ -431,7 +442,7 @@
     const metro = metroMapDetails(chineseName);
     const destination = element('span', 'sr-only', `${metro ? ' · Open in AMap' : ''} for ${name}`);
     const map = mapButton(link.cloneNode(false), destination, metro);
-    stop.append(copyField('Chinese name', chineseName, status),
+    stop.append(copyField('Chinese name', chineseName, status, metro),
       copyField('Chinese address', chineseAddress, status), english);
     const actions = element('div', routeMap ? 'view-route-actions' : '');
     if (routeMap) {
@@ -1173,7 +1184,7 @@
       const routeText = text => text.split(metroName).flatMap((part, index) => {
         if (!(index % 2)) return lineText(part);
         const isExit = part.endsWith('号口');
-        const control = copyControl(isExit ? 'Metro exit' : 'Metro station', part, status);
+        const control = copyControl(isExit ? 'Metro exit' : 'Metro station', part, status, metroMapDetails(part));
         if (linked.has(part) || (!isExit && stationsWithExits.has(part))) return [control];
         linked.add(part);
         return [control, ' ', metroMapButton(part)];
