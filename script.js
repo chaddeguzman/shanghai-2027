@@ -510,12 +510,17 @@
     }
     const actions = element('div', routeMap ? 'view-route-actions' : '');
     if (routeMap) {
-      actions.append(map, button('view-button view-map-link', 'View route map', () => {
+      const routeButton = button('view-button view-map-link view-route-map-button', 'View route map', () => {
         const image = element('img', 'view-route-image');
         image.src = routeMap;
         image.alt = 'Shanghai Disneyland map showing the suggested 15-stop ride circuit from Zootopia to the fireworks.';
         openDetails('Shanghai Disneyland route map', image);
-      }));
+      });
+      const icon = element('span', 'view-route-map-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.append(element('span'));
+      routeButton.append(icon);
+      actions.append(map, routeButton);
       stop.append(actions);
     } else {
       stop.append(map);
