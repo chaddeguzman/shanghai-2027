@@ -295,12 +295,83 @@
     return node;
   }
 
-  function mapButton(link, destination) {
+  function mapButton(link, destination, label = 'Open in AMap') {
     link.classList.add('view-button', 'view-map-link');
-    link.replaceChildren('Open in AMap', destination);
+    link.replaceChildren(label, destination);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     return link;
+  }
+
+  // Station lines used in the itinerary; numbered exits identify their physical concourse.
+  const metroStationLines = {
+    '浦东1号2号航站楼站': [2],
+    '人民广场站': [1, 2, 8],
+    '南京东路站': [2, 10],
+    '龙阳路站': [2, 16],
+    '滴水湖站': [16],
+    '罗山路站': [11, 16],
+    '迪士尼站': [11],
+    '静安寺站': [2, 7, 14],
+    '南京西路站': [2, 12, 13],
+    '陆家嘴站': [2, 14],
+    '天潼路站': [10, 12],
+    '国际客运中心站': [12],
+    '虹桥火车站': [2, 10, 17],
+    '航中路站': [10],
+    '一大会址·新天地站': [10, 13],
+    '基隆路站': [10],
+    '豫园站': [10, 14],
+    '西岑站': [17],
+    '东方绿舟站': [17],
+    '朱家角站': [17],
+    '蟠龙路站': [17],
+    '交通大学站': [10, 11],
+    '上海图书馆站': [10],
+    '陕西南路站': [1, 10, 12],
+    '嘉善路站': [9, 12],
+  };
+  const metroExits = {
+    '人民广场站19号口': { line: 8, poi: 'BX10016217' },
+    '南京东路站4号口': { line: 2 },
+    '迪士尼站1号口': { line: 11 },
+    '迪士尼站4号口': { line: 11 },
+    '静安寺站13号口': { line: 14 },
+    '静安寺站1号口': { line: 2 },
+    '南京西路站4号口': { line: 2 },
+    '南京西路站11号口': { line: 13 },
+    '陆家嘴站8号口': { line: 14 },
+    '国际客运中心站3号口': { line: 12 },
+    '一大会址·新天地站6号口': { line: 10, poi: 'BX10016722' },
+    '豫园站1号口': { line: 10 },
+    '朱家角站1号口': { line: 17 },
+    '蟠龙路站3号口': { line: 17 },
+    '交通大学站7号口': { line: 11, poi: 'BX10016312' },
+    '嘉善路站5号口': { line: 9, poi: 'BT10016896' },
+  };
+
+  function metroMapLabel(name = '') {
+    const exit = metroExits[name];
+    const lines = metroStationLines[name.replace(/站地铁站$/, '站')];
+    const exitNumber = name.match(/(\d+)号口$/)?.[1];
+    if (exit) return `Line ${exit.line} Exit ${exitNumber}`;
+    if (lines) return `${lines.length === 1 ? 'Line' : 'Lines'} ${lines.join(' / ')}`;
+  }
+
+  function metroMapButton(name) {
+    const exit = metroExits[name];
+    const link = element('a', '');
+    if (exit?.poi) {
+      link.href = `https://www.amap.com/place/${exit.poi}`;
+    } else {
+      const url = new URL('https://uri.amap.com/search');
+      const keyword = name === '虹桥火车站' ? '虹桥火车站地铁站'
+        : name.replace(/站(?=\d+号口$|$)/, '地铁站');
+      url.search = new URLSearchParams({ keyword, city: '310000', view: 'map', callnative: '1' }).toString();
+      link.href = url.href;
+    }
+    link.title = `Open ${name} in AMap`;
+    return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metroMapLabel(name));
   }
 
   function copyControl(label, text, status) {
@@ -338,7 +409,9 @@
     status.setAttribute('role', 'status');
     const english = element('p', 'view-stop-field');
     english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(englishAddress));
-    const map = mapButton(link.cloneNode(false), element('span', 'sr-only', ` for ${name}`));
+    const metroLabel = metroMapLabel(chineseName);
+    const destination = element('span', 'sr-only', `${metroLabel ? ' · Open in AMap' : ''} for ${name}`);
+    const map = mapButton(link.cloneNode(false), destination, metroLabel);
     stop.append(copyField('Chinese name', chineseName, status),
       copyField('Chinese address', chineseAddress, status), english);
     const actions = element('div', routeMap ? 'view-route-actions' : '');
@@ -1071,8 +1144,18 @@
     return note.textContent.trim().split(/\n[ \t]*\n/).flatMap(block => {
       const status = element('p', 'view-copy-status');
       status.setAttribute('role', 'status');
-      const stationText = text => text.split(metroName).map((part, index) =>
-        index % 2 ? copyControl(part.endsWith('号口') ? 'Metro exit' : 'Metro station', part, status) : part);
+      const names = block.split(metroName).filter((_, index) => index % 2);
+      const stationsWithExits = new Set(names.filter(name => name.endsWith('号口'))
+        .map(name => name.replace(/\d+号口$/, '')));
+      const linked = new Set();
+      const stationText = text => text.split(metroName).flatMap((part, index) => {
+        if (!(index % 2)) return [part];
+        const isExit = part.endsWith('号口');
+        const control = copyControl(isExit ? 'Metro exit' : 'Metro station', part, status);
+        if (linked.has(part) || (!isExit && stationsWithExits.has(part))) return [control];
+        linked.add(part);
+        return [control, ' ', metroMapButton(part)];
+      });
       const withStatus = content => {
         if (!metroName.test(block)) return [content];
         const group = element('div', 'view-note-block');
