@@ -775,18 +775,18 @@ main > section { padding: 1.25rem 0; }
   [data-metro-line="17"] { --metro-color: #bc796f; }
   [data-metro-line="18"] { --metro-color: #c4984f; }
 
-  .view-map-link.metro-map-link {
+  a.view-map-link {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: .12rem;
     max-inline-size: 100%;
-    min-block-size: 44px;
     vertical-align: middle;
   }
+  .view-map-link.metro-map-link { min-block-size: 44px; }
   .view-note-block .metro-map-link { margin-top: .15rem; }
-  .metro-navigation-icon {
+  .view-navigation-icon {
     display: inline-block;
     inline-size: 1rem;
     block-size: 1rem;
