@@ -295,6 +295,12 @@
     return node;
   }
 
+  function metroLineBadge(line, label = String(line)) {
+    const badge = element('span', 'metro-line-badge', label);
+    badge.dataset.metroLine = line;
+    return badge;
+  }
+
   function mapButton(link, destination, metro) {
     link.classList.add('view-button', 'view-map-link');
     link.replaceChildren(metro?.label ?? 'Open in AMap', destination);
@@ -306,9 +312,7 @@
         const labels = ['Lines '];
         for (const line of metro.lines) {
           if (labels.length > 1) labels.push(' / ');
-          const badge = element('span', 'metro-line-badge', String(line));
-          badge.dataset.metroLine = line;
-          labels.push(badge);
+          labels.push(metroLineBadge(line));
         }
         link.replaceChildren(...labels, destination);
       }
@@ -1156,6 +1160,9 @@
     const numbered = /^(\d+)\.\s+/;
     // Chinese Metro names in parentheses are searchable station or exit names.
     const metroName = /\(([\p{Script=Han}\d·]+站(?:\d+号口)?)\)/u;
+    const metroLine = /(\bLine\s+(?:1[0-8]|[1-9])\b)/i;
+    const lineText = text => text.split(metroLine).map((part, index) =>
+      index % 2 ? metroLineBadge(part.match(/\d+/)[0], part) : part);
     return note.textContent.trim().split(/\n[ \t]*\n/).flatMap(block => {
       const status = element('p', 'view-copy-status');
       status.setAttribute('role', 'status');
@@ -1163,8 +1170,8 @@
       const stationsWithExits = new Set(names.filter(name => name.endsWith('号口'))
         .map(name => name.replace(/\d+号口$/, '')));
       const linked = new Set();
-      const stationText = text => text.split(metroName).flatMap((part, index) => {
-        if (!(index % 2)) return [part];
+      const routeText = text => text.split(metroName).flatMap((part, index) => {
+        if (!(index % 2)) return lineText(part);
         const isExit = part.endsWith('号口');
         const control = copyControl(isExit ? 'Metro exit' : 'Metro station', part, status);
         if (linked.has(part) || (!isExit && stationsWithExits.has(part))) return [control];
@@ -1182,7 +1189,7 @@
       const marker = ordered ? numbered : bullet;
       if (!lines.every(line => marker.test(line))) {
         const paragraph = element('p', 'view-note-block');
-        paragraph.append(...stationText(block));
+        paragraph.append(...routeText(block));
         return withStatus(paragraph);
       }
       const list = element(ordered ? 'ol' : 'ul', 'view-note-block');
@@ -1191,10 +1198,10 @@
         const item = element('li');
         const content = line.replace(marker, '');
         const labelEnd = ordered ? content.indexOf(' · ') : -1;
-        if (labelEnd < 0) item.append(...stationText(content));
+        if (labelEnd < 0) item.append(...routeText(content));
         else {
           const label = element('strong');
-          label.append(...stationText(content.slice(0, labelEnd)));
+          label.append(...routeText(content.slice(0, labelEnd)));
           item.append(label, ' · ');
           const description = content.slice(labelEnd + 3);
           const priority = /^(Priority: [^.]+)(.*)$/.exec(description);
@@ -1202,7 +1209,7 @@
           const remaining = priority ? priority[2] : description;
           const parts = remaining.split(/\*\*([^*]+)\*\*/g);
           item.append(...parts.flatMap((part, index) =>
-            index % 2 ? [element('strong', 'view-standard-ride', part)] : stationText(part)));
+            index % 2 ? [element('strong', 'view-standard-ride', part)] : routeText(part)));
         }
         list.append(item);
       }
