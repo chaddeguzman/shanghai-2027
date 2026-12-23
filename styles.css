@@ -786,6 +786,15 @@ main > section { padding: 1.25rem 0; }
     vertical-align: middle;
   }
   .view-note-block .metro-map-link { margin-top: .15rem; }
+  .metro-navigation-icon {
+    display: inline-block;
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
+    margin-inline-start: .2rem;
+    background: currentColor;
+    clip-path: polygon(94% 6%, 66% 94%, 46% 54%, 6% 34%);
+  }
   .view-map-link.metro-map-link[data-metro-line],
   .view-map-link.metro-map-link[data-metro-line]:hover,
   .view-copy-field.metro-copy-field[data-metro-line],
