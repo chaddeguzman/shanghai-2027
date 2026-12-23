@@ -583,8 +583,8 @@
   const categories = element('div', 'view-categories');
   categories.setAttribute('aria-label', 'Day sections');
   categories.setAttribute('role', 'group');
-  const activities = button('view-button', 'Activities', () => showCategory('activities'));
-  const food = button('view-button', 'Food options', () => showCategory('food'));
+  const activities = navigationButton('view-button', 'Activities', 'M9 4H5v17h14V4h-4 M9 3h6v4H9z M8 12l2 2 4-4 M8 17h8', () => showCategory('activities'));
+  const food = navigationButton('view-button', 'Food options', 'M4 3v5a3 3 0 0 0 6 0V3 M7 3v18 M20 3c-4 2-5 6-5 10h5 M20 3v18', () => showCategory('food'));
   categories.append(activities, food);
 
   const rows = element('ul', 'view-rows');
