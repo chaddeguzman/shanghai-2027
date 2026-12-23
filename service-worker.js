@@ -44,16 +44,38 @@ async function digest(bytes) {
 
 async function network(name) {
   // Pages hosts may redirect index.html to the canonical directory URL.
-  const url = name === 'index.html' ? base : new URL(name, base);
-  const response = await fetch(url, {
-    cache: 'no-store', signal: AbortSignal.timeout(20000),
-  });
-  if (!response.ok || response.redirected) throw new Error('Could not download ' + name);
-  return response;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const url = new URL(name === 'index.html' ? base : new URL(name, base));
+    // A fresh live URL avoids stalled or stale requests for previously loaded assets.
+    // The HTTP editor serves its preview through exact-path routes.
+    if (base.protocol === 'https:') url.searchParams.set('offline', `${Date.now()}-${attempt}`);
+    const controller = new AbortController();
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error('Download timed out'));
+      }, 25000);
+    });
+    try {
+      return await Promise.race([deadline, (async () => {
+        const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        if (!response.ok || response.redirected) throw new Error('Unavailable file');
+        return {
+          bytes: await response.arrayBuffer(),
+          type: response.headers.get('content-type') || 'application/octet-stream',
+        };
+      })()]);
+    } catch {
+      if (attempt === 1) throw new Error('Could not download ' + name + '. Please retry.');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 }
 
 async function latestManifest() {
-  const manifest = await (await network('offline-manifest.json')).json();
+  const manifest = JSON.parse(new TextDecoder().decode((await network('offline-manifest.json')).bytes));
   if (!manifest || !/^[0-9a-f]{64}$/.test(manifest.version) ||
       Object.keys(manifest.files ?? {}).length !== files.length ||
       files.some(name => !/^[0-9a-f]{64}$/.test(manifest.files[name]))) {
@@ -103,15 +125,17 @@ async function save() {
   const cacheName = prefix + 'pack-' + manifest.version + '-' + crypto.randomUUID();
   const cache = await caches.open(cacheName);
   try {
-    for (const name of files) {
-      const response = await network(name);
-      const copy = response.clone();
-      const bytes = /\.(?:png|jpg)$/.test(name)
-        ? await response.arrayBuffer()
-        : new TextEncoder().encode((await response.text()).replace(/\r\n/g, '\n'));
-      if (await digest(bytes) !== manifest.files[name]) throw new Error('The itinerary changed during download. Please retry.');
-      await cache.put(new URL(name, base), copy);
-    }
+    // Download independently so a slow file does not hold up the others. Wait for
+    // all writes before deleting a failed package or activating a complete one.
+    const results = await Promise.allSettled(files.map(async name => {
+      const { bytes, type } = await network(name);
+      const verifiedBytes = /\.(?:png|jpg)$/.test(name) ? bytes
+        : new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/\r\n/g, '\n'));
+      if (await digest(verifiedBytes) !== manifest.files[name]) throw new Error('The itinerary changed during download. Please retry.');
+      await cache.put(new URL(name, base), new Response(bytes, { headers: { 'Content-Type': type } }));
+    }));
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
     const record = { cacheName, version: manifest.version, savedAt: new Date().toISOString(), files };
     const metadata = await caches.open(metadataCache);
     await metadata.put(metadataURL, new Response(JSON.stringify(record)));
