@@ -709,6 +709,49 @@ main > section { padding: 1.25rem 0; }
   .view-card-disney .view-map-link { border-color: var(--castle-border); background: #383052; color: var(--castle-ink); }
   .view-card-disney .view-map-link:hover { border-color: var(--castle-gold); background: #4a3e70; }
 
+  /* Screen equivalents of Shanghai's rail transit identification colors (DG/TJ 08-2228-2017). */
+  [data-metro-line="1"] { --metro-color: #e3002b; --metro-ink: #fff; }
+  [data-metro-line="2"] { --metro-color: #8cc220; }
+  [data-metro-line="7"] { --metro-color: #ed6f00; }
+  [data-metro-line="8"] { --metro-color: #0094d8; }
+  [data-metro-line="9"] { --metro-color: #87caed; }
+  [data-metro-line="10"] { --metro-color: #c6afd4; }
+  [data-metro-line="11"] { --metro-color: #871c2b; --metro-ink: #fff; }
+  [data-metro-line="12"] { --metro-color: #007860; --metro-ink: #fff; }
+  [data-metro-line="13"] { --metro-color: #e999c0; }
+  [data-metro-line="14"] { --metro-color: #626020; --metro-ink: #fff; }
+  [data-metro-line="16"] { --metro-color: #98d1c0; }
+  [data-metro-line="17"] { --metro-color: #bc796f; }
+
+  .view-map-link.metro-map-link {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .12rem;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    vertical-align: middle;
+  }
+  .view-note-block .metro-map-link { margin-top: .15rem; }
+  .view-map-link.metro-map-link[data-metro-line],
+  .view-map-link.metro-map-link[data-metro-line]:hover,
+  .metro-line-badge {
+    background: var(--metro-color);
+    color: var(--metro-ink, #111);
+    border-color: var(--metro-color);
+  }
+  .view-map-link.metro-map-link[data-metro-line]:hover {
+    box-shadow: 0 0 0 1px var(--metro-color);
+  }
+  .metro-line-badge {
+    display: inline-block;
+    min-inline-size: 1.45em;
+    padding: .12rem .27rem;
+    border-radius: .3rem;
+    text-align: center;
+  }
+
   .view-details[open] {
     display: block;
     width: min(29rem, calc(100% - 1.5rem));
