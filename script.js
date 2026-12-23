@@ -1009,7 +1009,7 @@
       const stops = card.querySelector('.activity-stops');
       const hasHotels = card.hasAttribute('data-hotel-options');
       const hasPickupOptions = card.dataset.hotelOptions === 'pickup';
-      if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Hotel pickup & backup' : undefined));
+      if (hasHotels) panel.append(hotelOptions(panel.id, hasPickupOptions ? 'Starting hotel & backup' : undefined));
       if (stops || (!hasHotels && !mapLinks.length)) {
         const links = stops?.querySelectorAll('a') ?? [];
         const navigation = activityStops(links, card.dataset.routeMap);
