@@ -295,9 +295,24 @@
     return node;
   }
 
-  function mapButton(link, destination, label = 'Open in AMap') {
+  function mapButton(link, destination, metro) {
     link.classList.add('view-button', 'view-map-link');
-    link.replaceChildren(label, destination);
+    link.replaceChildren(metro?.label ?? 'Open in AMap', destination);
+    if (metro) {
+      link.classList.add('metro-map-link');
+      if (metro.lines.length === 1) {
+        link.dataset.metroLine = metro.lines[0];
+      } else {
+        const labels = ['Lines '];
+        for (const line of metro.lines) {
+          if (labels.length > 1) labels.push(' / ');
+          const badge = element('span', 'metro-line-badge', String(line));
+          badge.dataset.metroLine = line;
+          labels.push(badge);
+        }
+        link.replaceChildren(...labels, destination);
+      }
+    }
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     return link;
@@ -350,12 +365,12 @@
     '嘉善路站5号口': { line: 9, poi: 'BT10016896' },
   };
 
-  function metroMapLabel(name = '') {
+  function metroMapDetails(name = '') {
     const exit = metroExits[name];
     const lines = metroStationLines[name.replace(/站地铁站$/, '站')];
     const exitNumber = name.match(/(\d+)号口$/)?.[1];
-    if (exit) return `Line ${exit.line} Exit ${exitNumber}`;
-    if (lines) return `${lines.length === 1 ? 'Line' : 'Lines'} ${lines.join(' / ')}`;
+    if (exit) return { label: `Line ${exit.line} Exit ${exitNumber}`, lines: [exit.line] };
+    if (lines) return { label: `${lines.length === 1 ? 'Line' : 'Lines'} ${lines.join(' / ')}`, lines };
   }
 
   function metroMapButton(name) {
@@ -371,7 +386,7 @@
       link.href = url.href;
     }
     link.title = `Open ${name} in AMap`;
-    return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metroMapLabel(name));
+    return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metroMapDetails(name));
   }
 
   function copyControl(label, text, status) {
@@ -409,9 +424,9 @@
     status.setAttribute('role', 'status');
     const english = element('p', 'view-stop-field');
     english.append(element('span', 'view-stop-label', 'English address'), document.createTextNode(englishAddress));
-    const metroLabel = metroMapLabel(chineseName);
-    const destination = element('span', 'sr-only', `${metroLabel ? ' · Open in AMap' : ''} for ${name}`);
-    const map = mapButton(link.cloneNode(false), destination, metroLabel);
+    const metro = metroMapDetails(chineseName);
+    const destination = element('span', 'sr-only', `${metro ? ' · Open in AMap' : ''} for ${name}`);
+    const map = mapButton(link.cloneNode(false), destination, metro);
     stop.append(copyField('Chinese name', chineseName, status),
       copyField('Chinese address', chineseAddress, status), english);
     const actions = element('div', routeMap ? 'view-route-actions' : '');
