@@ -454,7 +454,7 @@
   document.body.append(copyToast);
   let copyToastTimer;
 
-  function showCopyToast(message, source, duration = 1800) {
+  function showCopyToast(message, source, duration = 1000) {
     const host = source.closest('dialog[open]') ?? document.body;
     if (copyToast.parentElement !== host) host.append(copyToast);
     clearTimeout(copyToastTimer);
@@ -862,7 +862,7 @@
   function workerRequest(action) {
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
-      const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Offline operation timed out.')); }, action === 'save' ? 190000 : 30000);
+      const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Offline operation timed out.')); }, action === 'save' ? 190000 : 60000);
       channel.port1.onmessage = event => {
         clearTimeout(timer);
         channel.port1.close();
