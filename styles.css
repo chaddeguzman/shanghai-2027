@@ -616,6 +616,24 @@ main > section { padding: 1.25rem 0; }
   .view-card-details li + li { margin-block-start: .25rem; }
   .view-map-link { display: inline-block; margin-top: .55rem; text-decoration: none; }
   .view-route-actions { display: flex; flex-wrap: wrap; gap: 0 .4rem; }
+  .view-route-map-button { display: inline-flex; align-items: center; gap: .35rem; }
+  .view-route-map-icon {
+    display: inline-flex;
+    align-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
+  }
+  .view-route-map-icon::before, .view-route-map-icon > span, .view-route-map-icon::after {
+    content: '';
+    flex: 1;
+    block-size: .75rem;
+    border: 1px solid currentColor;
+    transform: skewY(-15deg);
+  }
+  .view-route-map-icon::before { border-inline-end: 0; }
+  .view-route-map-icon > span { transform: skewY(15deg); }
+  .view-route-map-icon::after { border-inline-start: 0; }
   .view-route-image { display: block; width: 100%; height: auto; margin-block: .65rem; }
   .view-stops { margin-block-start: .85rem; }
   .view-stop, .view-stop-pending { border-block-start: 1px solid var(--line); padding-block-start: .7rem; }
