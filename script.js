@@ -467,7 +467,11 @@
       }
     });
     control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
-    control.append(value);
+    const valueWithIcon = element('span', 'view-copy-value');
+    const icon = element('span', 'view-copy-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    valueWithIcon.append(value, icon);
+    control.append(valueWithIcon);
     if (metro) {
       control.classList.add('metro-copy-field');
       if (metro.exitConcourse) control.title = `Exit is on the Line ${metro.exitConcourse} side`;

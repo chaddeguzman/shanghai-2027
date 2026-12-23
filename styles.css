@@ -639,6 +639,33 @@ main > section { padding: 1.25rem 0; }
     user-select: text;
   }
   .view-copy-field:is(:hover, :focus-visible) { background: var(--surface); }
+  .view-copy-value {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    vertical-align: middle;
+  }
+  .view-copy-value [lang] { min-inline-size: 0; overflow-wrap: anywhere; }
+  .view-copy-icon {
+    position: relative;
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
+  }
+  .view-copy-icon::before, .view-copy-icon::after {
+    content: '';
+    position: absolute;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+  .view-copy-icon::before {
+    inset: 0 .04rem .24rem .3rem;
+    border-left-color: transparent;
+    border-bottom-color: transparent;
+  }
+  .view-copy-icon::after { inset: .24rem .3rem 0 .04rem; }
   .view-copy-toast {
     display: block;
     position: fixed;
