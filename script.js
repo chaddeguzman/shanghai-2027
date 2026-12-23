@@ -295,6 +295,21 @@
     return node;
   }
 
+  function navigationButton(className, label, iconPath, action) {
+    const control = button(`${className} view-main-nav-button`, label, action);
+    const namespace = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(namespace, 'svg');
+    icon.setAttribute('class', 'view-main-nav-icon');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('focusable', 'false');
+    const path = document.createElementNS(namespace, 'path');
+    path.setAttribute('d', iconPath);
+    icon.append(path);
+    control.append(icon);
+    return control;
+  }
+
   function metroLineBadge(line, label = String(line)) {
     const badge = element('span', 'metro-line-badge', label);
     badge.dataset.metroLine = line;
@@ -621,8 +636,8 @@
   const sectionNav = viewerOnly(element('nav', 'section-nav'));
   sectionNav.setAttribute('aria-label', 'Trip sections');
   const sectionButtons = [
-    button('view-button', 'Itinerary', () => showSection('itinerary')),
-    button('view-button', 'Essentials', () => showSection('essentials')),
+    navigationButton('view-button', 'Itinerary', 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h3 M8 17h6', () => showSection('itinerary')),
+    navigationButton('view-button', 'Essentials', 'M3 7h18v14H3z M8 7V4h8v3 M12 10v8 M8 14h8', () => showSection('essentials')),
   ];
   sectionNav.append(...sectionButtons);
   itineraryLayout.before(sectionNav);
@@ -762,13 +777,13 @@
     }
   }
 
-  const tripInfo = viewerOnly(button('view-button trip-info', 'Trip info', () => {
+  const tripInfo = viewerOnly(navigationButton('view-button trip-info', 'Trip info', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7h.01', () => {
     const heading = document.querySelector('#itinerary');
     openDetails('Trip info', element('p', 'card-meta', `Option ${option.code} · ${dateRange()}, 2027`),
       heading.nextElementSibling.cloneNode(true), heading.nextElementSibling.nextElementSibling.cloneNode(true), hotelOptions('trip-info'));
   }));
   const heroActions = viewerOnly(element('div', 'hero-actions'));
-  heroActions.append(tripInfo, button('view-button passport-button', 'Passport', () => showPassport()));
+  heroActions.append(tripInfo, navigationButton('view-button passport-button', 'Passport', 'M5 3h14v18H5z M8 3v18 M17 11a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M10 11h7 M13.5 7.5c-2 2-2 5 0 7 2-2 2-5 0-7 M11 17h5', () => showPassport()));
   const optionPicker = viewerOnly(element('div', 'trip-options'));
   optionPicker.setAttribute('role', 'group');
   optionPicker.setAttribute('aria-label', 'Disneyland visit date');

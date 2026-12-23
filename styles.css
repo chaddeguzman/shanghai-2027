@@ -248,6 +248,22 @@ main > section { padding: 1.25rem 0; }
     border-radius: .5rem;
     white-space: nowrap;
   }
+  .view-button.view-main-nav-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+  }
+  .view-main-nav-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .trip-options {
     display: grid;
     grid-column: 1 / -1;
