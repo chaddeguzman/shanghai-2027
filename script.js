@@ -303,8 +303,7 @@
     return link;
   }
 
-  function copyField(label, text, status) {
-    const row = element('div', 'view-stop-field');
+  function copyControl(label, text, status) {
     const value = element('span', '', text);
     value.lang = 'zh-Hans';
     const control = button('view-copy-field', '', async () => {
@@ -324,7 +323,12 @@
     });
     control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
     control.append(value);
-    row.append(element('span', 'view-stop-label', label), control);
+    return control;
+  }
+
+  function copyField(label, text, status) {
+    const row = element('div', 'view-stop-field');
+    row.append(element('span', 'view-stop-label', label), copyControl(label, text, status));
     return row;
   }
 
@@ -1062,31 +1066,49 @@
     if (note.childElementCount) return [note];
     const bullet = /^•\s+/;
     const numbered = /^(\d+)\.\s+/;
-    return note.textContent.trim().split(/\n[ \t]*\n/).map(block => {
+    // Chinese Metro names in parentheses are searchable station or exit names.
+    const metroName = /\(([\p{Script=Han}\d·]+站(?:\d+号口)?)\)/u;
+    return note.textContent.trim().split(/\n[ \t]*\n/).flatMap(block => {
+      const status = element('p', 'view-copy-status');
+      status.setAttribute('role', 'status');
+      const stationText = text => text.split(metroName).map((part, index) =>
+        index % 2 ? copyControl(part.endsWith('号口') ? 'Metro exit' : 'Metro station', part, status) : part);
+      const withStatus = content => {
+        if (!metroName.test(block)) return [content];
+        const group = element('div', 'view-note-block');
+        group.append(content, status);
+        return [group];
+      };
       const lines = block.split('\n');
       const ordered = lines.every(line => numbered.test(line));
       const marker = ordered ? numbered : bullet;
-      if (!lines.every(line => marker.test(line))) return element('p', 'view-note-block', block);
+      if (!lines.every(line => marker.test(line))) {
+        const paragraph = element('p', 'view-note-block');
+        paragraph.append(...stationText(block));
+        return withStatus(paragraph);
+      }
       const list = element(ordered ? 'ol' : 'ul', 'view-note-block');
       if (ordered) list.start = Number(lines[0].match(numbered)[1]);
       for (const line of lines) {
         const item = element('li');
         const content = line.replace(marker, '');
         const labelEnd = ordered ? content.indexOf(' · ') : -1;
-        if (labelEnd < 0) item.textContent = content;
+        if (labelEnd < 0) item.append(...stationText(content));
         else {
-          item.append(element('strong', '', content.slice(0, labelEnd)), ' · ');
+          const label = element('strong');
+          label.append(...stationText(content.slice(0, labelEnd)));
+          item.append(label, ' · ');
           const description = content.slice(labelEnd + 3);
           const priority = /^(Priority: [^.]+)(.*)$/.exec(description);
           if (priority) item.append(element('strong', 'view-priority-ride', priority[1]));
           const remaining = priority ? priority[2] : description;
           const parts = remaining.split(/\*\*([^*]+)\*\*/g);
-          item.append(...parts.map((part, index) =>
-            index % 2 ? element('strong', 'view-standard-ride', part) : part));
+          item.append(...parts.flatMap((part, index) =>
+            index % 2 ? [element('strong', 'view-standard-ride', part)] : stationText(part)));
         }
         list.append(item);
       }
-      return list;
+      return withStatus(list);
     });
   }
 
