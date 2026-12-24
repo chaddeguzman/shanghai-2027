@@ -448,21 +448,22 @@
     return mapButton(link, element('span', 'sr-only', ` · ${name} · Open in AMap`), metro);
   }
 
-  const copyToast = viewerOnly(element('div', 'view-copy-toast'));
-  copyToast.setAttribute('role', 'status');
-  copyToast.setAttribute('aria-atomic', 'true');
-  document.body.append(copyToast);
-  let copyToastTimer;
+  const toast = viewerOnly(element('div', 'view-copy-toast'));
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-atomic', 'true');
+  document.body.append(toast);
+  const toastDuration = 1000;
+  let toastTimer;
 
-  function showCopyToast(message, source, duration = 1000) {
+  function showToast(message, source, duration = toastDuration) {
     const host = source.closest('dialog[open]') ?? document.body;
-    if (copyToast.parentElement !== host) host.append(copyToast);
-    clearTimeout(copyToastTimer);
-    copyToast.textContent = message;
-    copyToast.classList.add('is-visible');
-    copyToastTimer = setTimeout(() => {
-      copyToast.classList.remove('is-visible');
-      copyToast.textContent = '';
+    if (toast.parentElement !== host) host.append(toast);
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('is-visible');
+      toast.textContent = '';
     }, duration);
   }
 
@@ -472,7 +473,7 @@
     const control = button('view-copy-field', '', async () => {
       try {
         await navigator.clipboard.writeText(text);
-        showCopyToast('Copied to clipboard', control);
+        showToast('Copied to clipboard', control);
       } catch {
         const selection = window.getSelection();
         if (selection) {
@@ -481,7 +482,7 @@
           selection.removeAllRanges();
           selection.addRange(range);
         }
-        showCopyToast('Copy unavailable. Select and copy the text manually.', control, 3500);
+        showToast('Copy unavailable. Select and copy the text manually.', control, 3500);
       }
     });
     control.setAttribute('aria-label', `Copy ${label.toLowerCase()}: ${text}`);
@@ -926,7 +927,8 @@
       else {
         renderOffline(result);
         showOfflineProgress(100);
-        await new Promise(resolve => setTimeout(resolve, 900));
+        showToast('Itinerary saved for offline', document.querySelector('dialog[open]') ?? offlineAction);
+        await new Promise(resolve => setTimeout(resolve, toastDuration));
         // The next navigation loads the verified edition as one package.
         if (selected) {
           const url = new URL(location.href);
