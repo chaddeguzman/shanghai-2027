@@ -12,6 +12,13 @@ const previousFiles = [
 ];
 const files = [...previousFiles, 'assets/images/disneyland-route-map.png'];
 let download;
+let completedFiles = 0;
+const progressPorts = new Set();
+
+function sendDownloadProgress(port) {
+  const percent = Math.min(99, Math.floor(completedFiles * 100 / files.length));
+  port.postMessage({ type: 'progress', percent });
+}
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 function canonicalUrl(url) {
@@ -133,6 +140,8 @@ async function save() {
         : new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/\r\n/g, '\n'));
       if (await digest(verifiedBytes) !== manifest.files[name]) throw new Error('The itinerary changed during download. Please retry.');
       await cache.put(new URL(name, base), new Response(bytes, { headers: { 'Content-Type': type } }));
+      completedFiles++;
+      progressPorts.forEach(sendDownloadProgress);
     }));
     const failure = results.find(result => result.status === 'rejected');
     if (failure) throw failure.reason;
@@ -156,10 +165,21 @@ self.addEventListener('message', event => {
   const port = event.ports[0];
   if (!port || !['status', 'save'].includes(event.data?.action)) return;
   const action = event.data.action;
-  if (action === 'save' && !download) download = save().finally(() => { download = undefined; });
+  if (action === 'save') {
+    if (!download) {
+      completedFiles = 0;
+      download = save().finally(() => { download = undefined; });
+    }
+    // Older saved pages expect exactly one reply, so progress is opt-in.
+    if (event.data.progress === true) {
+      progressPorts.add(port);
+      sendDownloadProgress(port);
+    }
+  }
   event.waitUntil((action === 'save' ? download : status(event.data.online))
     .then(result => port.postMessage(result))
-    .catch(async error => port.postMessage({ error: error.message, saved: await savedCopy().catch(() => null) })));
+    .catch(async error => port.postMessage({ error: error.message, saved: await savedCopy().catch(() => null) }))
+    .finally(() => progressPorts.delete(port)));
 });
 
 self.addEventListener('fetch', event => {

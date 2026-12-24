@@ -824,7 +824,15 @@
   const offlineStatus = element('span', 'offline-status', 'Offline itinerary');
   offlineStatus.setAttribute('role', 'status');
   const offlineAction = navigationButton('view-button offline-action', 'Save for offline', 'M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5', saveOffline);
-  offlineBar.append(offlineStatus, offlineAction);
+  const offlineProgress = element('span');
+  offlineProgress.hidden = true;
+  const offlineProgressBar = element('progress');
+  offlineProgressBar.max = 100;
+  offlineProgressBar.setAttribute('aria-label', 'Offline itinerary download');
+  const offlineProgressText = element('span');
+  offlineProgressText.setAttribute('aria-hidden', 'true');
+  offlineProgress.append(offlineProgressBar, ' ', offlineProgressText);
+  offlineBar.append(offlineStatus, offlineAction, offlineProgress);
   travelTools.append(todayBar, offlineBar);
   document.querySelector('.hero').append(heroActions, optionPicker, travelTools);
 
@@ -859,16 +867,26 @@
   let offlineWorker;
   let offlineBusy = false;
   let offlineInfo;
+  function showOfflineProgress(percent) {
+    offlineProgressBar.value = percent;
+    offlineProgressText.textContent = `${percent}%`;
+    offlineProgress.hidden = false;
+  }
+
   function workerRequest(action) {
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
       const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Offline operation timed out.')); }, action === 'save' ? 190000 : 60000);
       channel.port1.onmessage = event => {
+        if (action === 'save' && event.data?.type === 'progress') {
+          showOfflineProgress(event.data.percent);
+          return;
+        }
         clearTimeout(timer);
         channel.port1.close();
         resolve(event.data);
       };
-      offlineWorker.postMessage({ action, online: navigator.onLine }, [channel.port2]);
+      offlineWorker.postMessage({ action, online: navigator.onLine, progress: action === 'save' }, [channel.port2]);
     });
   }
 
@@ -888,8 +906,12 @@
 
   async function refreshOffline() {
     if (!offlineWorker || offlineBusy) return;
-    try { renderOffline(await workerRequest('status')); }
-    catch { renderOffline({ ...offlineInfo, error: 'Could not check offline storage.' }); }
+    try {
+      const result = await workerRequest('status');
+      if (!offlineBusy) renderOffline(result);
+    } catch {
+      if (!offlineBusy) renderOffline({ ...offlineInfo, error: 'Could not check offline storage.' });
+    }
   }
 
   async function saveOffline() {
@@ -897,11 +919,14 @@
     offlineBusy = true;
     offlineAction.disabled = true;
     offlineStatus.textContent = 'Downloading the full itinerary…';
+    showOfflineProgress(0);
     try {
       const result = await workerRequest('save');
       if (result.error) renderOffline({ ...result, reachable: navigator.onLine });
       else {
         renderOffline(result);
+        showOfflineProgress(100);
+        await new Promise(resolve => setTimeout(resolve, 900));
         // The next navigation loads the verified edition as one package.
         if (selected) {
           const url = new URL(location.href);
@@ -914,6 +939,7 @@
       renderOffline({ ...offlineInfo, error: 'Download did not finish. Please retry.' });
     } finally {
       offlineBusy = false;
+      if (offlineInfo?.error) offlineProgress.hidden = true;
       if (offlineInfo) renderOffline(offlineInfo);
     }
   }
