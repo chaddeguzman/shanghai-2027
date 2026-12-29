@@ -1194,6 +1194,13 @@
     return label;
   }
 
+  const mealOrder = ['breakfast', 'lunch', 'snacks', 'dinner'];
+
+  function foodMeal(label) {
+    const meal = label.trim().toLowerCase().match(/^(breakfast|lunch|snacks?|dinner|convenience store)\b/)?.[0];
+    return meal === 'snack' || meal === 'convenience store' ? 'snacks' : meal;
+  }
+
   function showCategory(key) {
     if (root.classList.contains('shanghai-editor-mode')) return;
     category = key;
@@ -1207,13 +1214,19 @@
     food.setAttribute('aria-pressed', String(category === 'food'));
     const column = category === 'activities' ? '.card-column:not(.food-column)' : '.food-column';
     rows.setAttribute('aria-label', category === 'activities' ? 'Activities' : 'Food options');
-    const cards = [...source.querySelectorAll(`${column} .trip-card`)];
-    const items = cards.map((card, index) => {
+    const cards = Array.from(source.querySelectorAll(`${column} .trip-card`), card => {
+      const time = card.querySelector('.card-meta').textContent;
+      const meal = key === 'food' ? foodMeal(time) : undefined;
+      return { card, time, meal, order: meal ? mealOrder.indexOf(meal) : mealOrder.length };
+    });
+    if (key === 'food') cards.sort((a, b) => a.order - b.order);
+    const items = cards.map(({ card, time, meal }, index) => {
       const item = element('li');
+      if (meal) item.dataset.meal = meal;
       const status = cardStatus(card);
       if (card.dataset.cardTheme === 'disney') item.classList.add('view-card-disney');
       const alwaysExpanded = card.hasAttribute('data-always-expanded');
-      const [time, name] = [card.querySelector('.card-meta').textContent, card.querySelector('h5').textContent];
+      const name = card.querySelector('h5').textContent;
       const panel = element('div', 'view-card-details');
       panel.id = `view-card-details-${index + 1}`;
       panel.hidden = !alwaysExpanded && card !== activeCard;
