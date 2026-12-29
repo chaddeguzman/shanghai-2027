@@ -579,6 +579,17 @@ main > section { padding: 1.25rem 0; }
   }
   .view-row[data-card-status]:not(.view-row-static):hover { filter: brightness(1.06); }
   .view-row[data-card-status="optional"]:focus-visible { outline-color: var(--gold-card-ink); }
+  .view-rows > [data-meal="breakfast"] { --meal-background: #c6e0f7; }
+  .view-rows > [data-meal="lunch"] { --meal-background: #ccebd0; }
+  .view-rows > [data-meal="snacks"] { --meal-background: #faecad; }
+  .view-rows > [data-meal="dinner"] {
+    --meal-background: #a43945;
+    --meal-ink: #fff5f5;
+  }
+  .view-rows > [data-meal] > .view-row {
+    background: var(--meal-background);
+    color: var(--meal-ink, #1e292d);
+  }
   .view-row-featured::before {
     position: absolute;
     inset-block: .5rem;
