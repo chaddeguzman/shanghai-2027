@@ -1286,7 +1286,16 @@
       return item;
     });
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
-    rows.replaceChildren(...items);
+    const displayItems = key === 'food' ? items.flatMap((item, index) => {
+      const meal = item.dataset.meal;
+      if (!meal || meal === items[index - 1]?.dataset.meal) return [item];
+      const divider = element('li', 'view-meal-heading');
+      divider.dataset.meal = meal;
+      divider.setAttribute('role', 'presentation');
+      divider.append(element('h4', '', meal[0].toUpperCase() + meal.slice(1)));
+      return [divider, item];
+    }) : items;
+    rows.replaceChildren(...displayItems);
     refreshStampButtons();
     refreshToday();
     rows.scrollTop = 0;
