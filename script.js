@@ -1159,7 +1159,7 @@
   function cardDisclosure(container, panel, label, onToggle = () => {}) {
     const control = button('view-row', '', () => {
       const expanded = '.view-row[aria-expanded="true"]';
-      const previous = container.querySelector(`:scope > li > ${expanded}, :scope > li > h4 > ${expanded}`);
+      const previous = container.querySelector(`:scope > li > ${expanded}, :scope > li > h4 > ${expanded}, :scope > li > .view-meal-group > .view-meal-list > li > ${expanded}`);
       const opening = previous !== control;
       if (previous) setCardExpanded(previous, false);
       onToggle(opening);
@@ -1209,6 +1209,37 @@
   function foodMeal(label) {
     const meal = label.trim().toLowerCase().match(/^(breakfast|lunch|snacks?|dinner|convenience store)\b/)?.[0];
     return meal === 'snack' || meal === 'convenience store' ? 'snacks' : meal;
+  }
+
+  function groupFoodCards(items) {
+    const groups = [];
+    let currentMeal;
+    let list;
+    for (const item of items) {
+      const meal = item.dataset.meal;
+      if (!meal) {
+        groups.push(item);
+        currentMeal = undefined;
+        continue;
+      }
+      if (meal !== currentMeal) {
+        currentMeal = meal;
+        const group = element('li');
+        group.dataset.meal = meal;
+        const disclosure = element('details', 'view-meal-group');
+        disclosure.open = true;
+        const summary = element('summary', 'view-meal-summary', meal[0].toUpperCase() + meal.slice(1));
+        const arrow = element('span', 'view-arrow', '›');
+        arrow.setAttribute('aria-hidden', 'true');
+        summary.append(outlineIcon(mealIcons[meal]), arrow);
+        list = element('ul', 'view-meal-list');
+        disclosure.append(summary, list);
+        group.append(disclosure);
+        groups.push(group);
+      }
+      list.append(item);
+    }
+    return groups;
   }
 
   function showCategory(key) {
@@ -1296,18 +1327,7 @@
       return item;
     });
     if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
-    const displayItems = key === 'food' ? items.flatMap((item, index) => {
-      const meal = item.dataset.meal;
-      if (!meal || meal === items[index - 1]?.dataset.meal) return [item];
-      const divider = element('li', 'view-meal-heading');
-      divider.dataset.meal = meal;
-      divider.setAttribute('role', 'presentation');
-      const heading = element('h4', '', meal[0].toUpperCase() + meal.slice(1));
-      heading.append(outlineIcon(mealIcons[meal]));
-      divider.append(heading);
-      return [divider, item];
-    }) : items;
-    rows.replaceChildren(...displayItems);
+    rows.replaceChildren(...(key === 'food' ? groupFoodCards(items) : items));
     refreshStampButtons();
     refreshToday();
     rows.scrollTop = 0;

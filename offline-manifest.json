@@ -1,10 +1,10 @@
 {
-  "version": "11230d180ce0e59331f9f53986858337f8c203b7193d7baca35c1442a0893e23",
+  "version": "1452620f269776d3fc3e1ca2d4867de54974419d489cc92479c52bd5191edf58",
   "files": {
     "index.html": "8931f1b6945737429a115780a54ef501fc012d17410a903a456af40f519c5ae2",
     "favicon.png": "1a6ed9a31e4b1a86d69bba6f6e6418bd36b9b3a83434a2e8d3ff43c3de5031b1",
-    "styles.css": "6c6cf2000983524003f670adc9efde8235d961d3e1b55509906c829fc1f97df2",
-    "script.js": "c8b5c7278ddedf980372bf3ed7491f0dbf9fe645ee8a9c917c3a7763ff014a3d",
+    "styles.css": "cc02f19e744d34ebe72b9be77bac13c684c7cd5f38f698da42638ab47a4e3ea3",
+    "script.js": "165cbf84b5cb01ec6596da15d8e41bb8cdd8b0fcd666cec5dfec5c06e5d9036f",
     "service-worker.js": "4df85f5aec9d9d1722b79ac0a9cd476840ae9a0a324b48f9ed8361d438469771",
     "assets/images/shanghai-skyline.svg": "b047ee970c98a1b03cbe7ed779481574da954386d7939e1e05ffdd95aaf88dfd",
     "assets/images/shanghai-skyline.jpg": "84f78081f4285973b971a9dbe9a9e1a062d4136eb2e178c314593bd48a8f6e25",
