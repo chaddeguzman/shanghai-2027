@@ -1212,33 +1212,22 @@
   }
 
   function groupFoodCards(items) {
-    const groups = [];
-    let currentMeal;
-    let list;
-    for (const item of items) {
-      const meal = item.dataset.meal;
-      if (!meal) {
-        groups.push(item);
-        currentMeal = undefined;
-        continue;
-      }
-      if (meal !== currentMeal) {
-        currentMeal = meal;
-        const group = element('li');
-        group.dataset.meal = meal;
-        const disclosure = element('details', 'view-meal-group');
-        const summary = element('summary', 'view-meal-summary', meal[0].toUpperCase() + meal.slice(1));
-        const arrow = element('span', 'view-arrow', '›');
-        arrow.setAttribute('aria-hidden', 'true');
-        summary.append(outlineIcon(mealIcons[meal]), arrow);
-        list = element('ul', 'view-meal-list');
-        disclosure.append(summary, list);
-        group.append(disclosure);
-        groups.push(group);
-      }
-      list.append(item);
-    }
-    return groups;
+    const groups = mealOrder.map(meal => {
+      const group = element('li');
+      group.dataset.meal = meal;
+      const disclosure = element('details', 'view-meal-group');
+      const summary = element('summary', 'view-meal-summary', meal[0].toUpperCase() + meal.slice(1));
+      const arrow = element('span', 'view-arrow', '›');
+      arrow.setAttribute('aria-hidden', 'true');
+      summary.append(outlineIcon(mealIcons[meal]), arrow);
+      const list = element('ul', 'view-meal-list');
+      const cards = items.filter(item => item.dataset.meal === meal);
+      list.append(...(cards.length ? cards : [element('li', 'view-empty', 'No options yet.')]));
+      disclosure.append(summary, list);
+      group.append(disclosure);
+      return group;
+    });
+    return [...groups, ...items.filter(item => !item.dataset.meal)];
   }
 
   function showCategory(key) {
@@ -1257,9 +1246,8 @@
     const cards = Array.from(source.querySelectorAll(`${column} .trip-card`), card => {
       const time = card.querySelector('.card-meta').textContent;
       const meal = key === 'food' ? foodMeal(time) : undefined;
-      return { card, time, meal, order: meal ? mealOrder.indexOf(meal) : mealOrder.length };
+      return { card, time, meal };
     });
-    if (key === 'food') cards.sort((a, b) => a.order - b.order);
     const items = cards.map(({ card, time, meal }, index) => {
       const item = element('li');
       if (meal) item.dataset.meal = meal;
@@ -1325,7 +1313,7 @@
       item.append(control, panel);
       return item;
     });
-    if (!items.length) items.push(element('li', 'view-empty', category === 'food' ? 'No food options yet.' : 'No activities yet.'));
+    if (!items.length && key === 'activities') items.push(element('li', 'view-empty', 'No activities yet.'));
     rows.replaceChildren(...(key === 'food' ? groupFoodCards(items) : items));
     refreshStampButtons();
     refreshToday();
