@@ -295,8 +295,7 @@
     return node;
   }
 
-  function navigationButton(className, label, iconPath, action) {
-    const control = button(`${className} view-main-nav-button`, label, action);
+  function outlineIcon(iconPath) {
     const namespace = 'http://www.w3.org/2000/svg';
     const icon = document.createElementNS(namespace, 'svg');
     icon.setAttribute('class', 'view-main-nav-icon');
@@ -306,7 +305,12 @@
     const path = document.createElementNS(namespace, 'path');
     path.setAttribute('d', iconPath);
     icon.append(path);
-    control.append(icon);
+    return icon;
+  }
+
+  function navigationButton(className, label, iconPath, action) {
+    const control = button(`${className} view-main-nav-button`, label, action);
+    control.append(outlineIcon(iconPath));
     return control;
   }
 
@@ -1195,6 +1199,12 @@
   }
 
   const mealOrder = ['breakfast', 'lunch', 'snacks', 'dinner'];
+  const mealIcons = {
+    breakfast: 'M3 17h18 M5 21h14 M7 17a5 5 0 0 1 10 0 M12 4v4 M4 9l2 2 M20 9l-2 2',
+    lunch: 'M3 11h18a9 9 0 0 1-18 0z M8 21h8 M9 7V4 M15 7V4',
+    snacks: 'M21 13a9 9 0 1 1-10-10 4 4 0 0 0 5 5 4 4 0 0 0 5 5z M8 10h.01 M14 13h.01 M10 17h.01 M16 17h.01',
+    dinner: 'M2 18h20 M4 18a8 8 0 0 1 16 0 M12 10V7 M10 7h4 M5 21h14',
+  };
 
   function foodMeal(label) {
     const meal = label.trim().toLowerCase().match(/^(breakfast|lunch|snacks?|dinner|convenience store)\b/)?.[0];
@@ -1292,7 +1302,9 @@
       const divider = element('li', 'view-meal-heading');
       divider.dataset.meal = meal;
       divider.setAttribute('role', 'presentation');
-      divider.append(element('h4', '', meal[0].toUpperCase() + meal.slice(1)));
+      const heading = element('h4', '', meal[0].toUpperCase() + meal.slice(1));
+      heading.append(outlineIcon(mealIcons[meal]));
+      divider.append(heading);
       return [divider, item];
     }) : items;
     rows.replaceChildren(...displayItems);
