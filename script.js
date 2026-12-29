@@ -1227,7 +1227,6 @@
         const group = element('li');
         group.dataset.meal = meal;
         const disclosure = element('details', 'view-meal-group');
-        disclosure.open = true;
         const summary = element('summary', 'view-meal-summary', meal[0].toUpperCase() + meal.slice(1));
         const arrow = element('span', 'view-arrow', '›');
         arrow.setAttribute('aria-hidden', 'true');
