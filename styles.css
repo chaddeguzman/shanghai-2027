@@ -586,9 +586,18 @@ main > section { padding: 1.25rem 0; }
     --meal-background: #a43945;
     --meal-ink: #fff5f5;
   }
-  .view-rows > [data-meal] > .view-row {
+  .view-rows > [data-meal] > :is(.view-row, h4) {
     background: var(--meal-background);
     color: var(--meal-ink, #1e292d);
+  }
+  .view-rows > li + .view-meal-heading { margin-block-start: .35rem; }
+  .view-meal-heading h4 {
+    width: fit-content;
+    margin: 0;
+    padding: .16rem .52rem;
+    border-radius: .35rem;
+    font-size: .75rem;
+    line-height: 1.35;
   }
   .view-row-featured::before {
     position: absolute;
